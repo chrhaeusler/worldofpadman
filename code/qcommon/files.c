@@ -825,6 +825,9 @@ FS_FOpenFileWrite
 ===========
 */
 fileHandle_t FS_FOpenFileWrite(const char *filename) {
+#ifdef __WIIU__
+	WiiU_NegReset();
+#endif
 	char *ospath;
 	fileHandle_t f;
 
@@ -1694,6 +1697,9 @@ static qboolean WiiU_NegCheck(const char *qpath) {
 		if (!Q_stricmp(s_wiiuNegPaths[idx], qpath)) return qtrue;
 	}
 	return qfalse;
+}
+static void WiiU_NegReset(void) {
+	memset(s_wiiuNegPaths, 0, sizeof(s_wiiuNegPaths));
 }
 static void WiiU_NegAdd(const char *qpath) {
 	unsigned int i = WiiU_NegHash(qpath), step;
@@ -3186,6 +3192,9 @@ static void FS_Startup(const char *gameName) {
 	const char *homePath;
 
 	Com_Printf("----- FS_Startup -----\n");
+#ifdef __WIIU__
+	WiiU_NegReset();
+#endif
 
 	fs_packFiles = 0;
 
@@ -3525,6 +3534,9 @@ exception of .cfg and .dat files.
 =====================
 */
 void FS_PureServerSetLoadedPaks(const char *pakSums, const char *pakNames) {
+#ifdef __WIIU__
+	WiiU_NegReset();
+#endif
 	int i, c, d;
 
 	Cmd_TokenizeString(pakSums);
