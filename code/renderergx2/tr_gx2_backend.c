@@ -528,9 +528,10 @@ void GX2BE_GL_TexEnv(int unit, int env)
 
 void GX2BE_BindTexnum(int tmu, int texnum)
 {
-	if (tmu >= 0 && tmu < 2)
+	if (tmu >= 0 && tmu < 2) {
 		gx2beState.boundtex[tmu] = texnum;
 		gx2beState.tex2DEnabled[tmu] = (texnum > 0);
+	}
 }
 
 void GX2BE_SetVertexPtr(const void *p, int stride)
@@ -994,6 +995,7 @@ void GX2BE_DeleteTexnum(int texnum)
 	if (texnum <= 0 || texnum > GX2BE_MAX_TEXTURES)
 		return;
 	if (s_textures[texnum].tex) {
+		GX2BE_FlushBatch();
 		GX2BE_WaitGpu();
 		GX2Image_FreeTexture(s_textures[texnum].tex);
 		s_textures[texnum].tex = NULL;
@@ -1027,6 +1029,7 @@ void GX2BE_Upload32(unsigned *data, int width, int height,
 
 	if (s_textures[texnum].tex) {
 		/* Re-upload into an existing slot (vid_restart, cinematic resize). */
+		GX2BE_FlushBatch();
 		GX2BE_WaitGpu();
 		GX2Image_FreeTexture(s_textures[texnum].tex);
 		s_textures[texnum].tex = NULL;
@@ -1056,6 +1059,7 @@ void GX2BE_TexSubImage2D(int texnum, int fullW, int fullH, const byte *data)
 	if ((uint32_t)fullW > tex->surface.width || (uint32_t)fullH > tex->surface.height)
 		return;
 
+	GX2BE_FlushBatch();
 	GX2BE_WaitGpu();   /* cinematic frames overwrite a texture the last frame may still sample */
 	for (y = 0; y < fullH; y++) {
 		memcpy((byte *)tex->surface.image + (size_t)y * tex->surface.pitch * 4,

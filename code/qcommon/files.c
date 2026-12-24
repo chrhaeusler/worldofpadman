@@ -824,6 +824,9 @@ FS_FOpenFileWrite
 
 ===========
 */
+#ifdef __WIIU__
+static void WiiU_NegReset(void);
+#endif
 fileHandle_t FS_FOpenFileWrite(const char *filename) {
 #ifdef __WIIU__
 	WiiU_NegReset();
