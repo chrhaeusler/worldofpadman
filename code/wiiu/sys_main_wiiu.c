@@ -30,7 +30,7 @@
 #include "wiiu_workers.h"
 /* Exit-only teardown, never vid_restart -- must run before ProcUIShutdown() or it hangs. */
 void GLimp_ShutdownFinal(void);
-void WHBGfxOnResume(void);
+#include "../renderergx2/whb_gfx_heap.h"
 #endif
 
 void  CON_Init(void);

@@ -785,13 +785,6 @@ static void GX2BE_EmitDraw(const gx2vert_t *stagedVerts, uint32_t numVerts,
 	}
 }
 
-typedef struct {
-	gx2vert_t *dst;
-	const byte *pos, *clr, *st0, *st1;
-	size_t pStride, t0Stride, t1Stride, cStride;
-	uint32_t numVerts;
-} gx2be_vcopy_job_t;
-
 static void GX2BE_CopyVertsRange(gx2vert_t *dst, const byte *pos, const byte *clr, const byte *st0, const byte *st1, size_t pStride, size_t t0Stride, size_t t1Stride, size_t cStride, uint32_t v0, uint32_t v1)
 {
 	uint32_t v;
@@ -827,20 +820,6 @@ static void GX2BE_CopyVertsRange(gx2vert_t *dst, const byte *pos, const byte *cl
 			if (clr) { *(uint32_t *)dst[v].rgba = *(const uint32_t *)(clr + v * cStride); }
 			else { *(uint32_t *)dst[v].rgba = 0xFFFFFFFFu; }
 		}
-	}
-}
-
-static void GX2BE_CopyVertsJob(int workerIndex, int workerCount, void *userData)
-{
-	const gx2be_vcopy_job_t *j = (const gx2be_vcopy_job_t *)userData;
-	uint32_t n = j->numVerts;
-	uint32_t v0 = (uint32_t)(((uint64_t)n * (uint32_t)workerIndex) / (uint32_t)workerCount);
-	uint32_t v1 = (uint32_t)(((uint64_t)n * (uint32_t)(workerIndex + 1)) / (uint32_t)workerCount);
-	GX2BE_CopyVertsRange(j->dst, j->pos, j->clr, j->st0, j->st1, j->pStride, j->t0Stride, j->t1Stride, j->cStride, v0, v1);
-	if (v1 > v0) {
-		uintptr_t a = (uintptr_t)&j->dst[v0] & ~(uintptr_t)31u;
-		uintptr_t b = ((uintptr_t)&j->dst[v1] + 31u) & ~(uintptr_t)31u;
-		DCStoreRange((void *)a, (uint32_t)(b - a));
 	}
 }
 
