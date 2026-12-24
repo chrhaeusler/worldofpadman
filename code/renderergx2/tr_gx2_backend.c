@@ -528,9 +528,10 @@ void GX2BE_GL_TexEnv(int unit, int env)
 
 void GX2BE_BindTexnum(int tmu, int texnum)
 {
-	if (tmu >= 0 && tmu < 2)
+	if (tmu >= 0 && tmu < 2) {
 		gx2beState.boundtex[tmu] = texnum;
 		gx2beState.tex2DEnabled[tmu] = (texnum > 0);
+	}
 }
 
 void GX2BE_SetVertexPtr(const void *p, int stride)
@@ -784,13 +785,6 @@ static void GX2BE_EmitDraw(const gx2vert_t *stagedVerts, uint32_t numVerts,
 	}
 }
 
-typedef struct {
-	gx2vert_t *dst;
-	const byte *pos, *clr, *st0, *st1;
-	size_t pStride, t0Stride, t1Stride, cStride;
-	uint32_t numVerts;
-} gx2be_vcopy_job_t;
-
 static void GX2BE_CopyVertsRange(gx2vert_t *dst, const byte *pos, const byte *clr, const byte *st0, const byte *st1, size_t pStride, size_t t0Stride, size_t t1Stride, size_t cStride, uint32_t v0, uint32_t v1)
 {
 	uint32_t v;
@@ -826,20 +820,6 @@ static void GX2BE_CopyVertsRange(gx2vert_t *dst, const byte *pos, const byte *cl
 			if (clr) { *(uint32_t *)dst[v].rgba = *(const uint32_t *)(clr + v * cStride); }
 			else { *(uint32_t *)dst[v].rgba = 0xFFFFFFFFu; }
 		}
-	}
-}
-
-static void GX2BE_CopyVertsJob(int workerIndex, int workerCount, void *userData)
-{
-	const gx2be_vcopy_job_t *j = (const gx2be_vcopy_job_t *)userData;
-	uint32_t n = j->numVerts;
-	uint32_t v0 = (uint32_t)(((uint64_t)n * (uint32_t)workerIndex) / (uint32_t)workerCount);
-	uint32_t v1 = (uint32_t)(((uint64_t)n * (uint32_t)(workerIndex + 1)) / (uint32_t)workerCount);
-	GX2BE_CopyVertsRange(j->dst, j->pos, j->clr, j->st0, j->st1, j->pStride, j->t0Stride, j->t1Stride, j->cStride, v0, v1);
-	if (v1 > v0) {
-		uintptr_t a = (uintptr_t)&j->dst[v0] & ~(uintptr_t)31u;
-		uintptr_t b = ((uintptr_t)&j->dst[v1] + 31u) & ~(uintptr_t)31u;
-		DCStoreRange((void *)a, (uint32_t)(b - a));
 	}
 }
 
@@ -994,6 +974,7 @@ void GX2BE_DeleteTexnum(int texnum)
 	if (texnum <= 0 || texnum > GX2BE_MAX_TEXTURES)
 		return;
 	if (s_textures[texnum].tex) {
+		GX2BE_FlushBatch();
 		GX2BE_WaitGpu();
 		GX2Image_FreeTexture(s_textures[texnum].tex);
 		s_textures[texnum].tex = NULL;
@@ -1027,6 +1008,7 @@ void GX2BE_Upload32(unsigned *data, int width, int height,
 
 	if (s_textures[texnum].tex) {
 		/* Re-upload into an existing slot (vid_restart, cinematic resize). */
+		GX2BE_FlushBatch();
 		GX2BE_WaitGpu();
 		GX2Image_FreeTexture(s_textures[texnum].tex);
 		s_textures[texnum].tex = NULL;
@@ -1056,6 +1038,7 @@ void GX2BE_TexSubImage2D(int texnum, int fullW, int fullH, const byte *data)
 	if ((uint32_t)fullW > tex->surface.width || (uint32_t)fullH > tex->surface.height)
 		return;
 
+	GX2BE_FlushBatch();
 	GX2BE_WaitGpu();   /* cinematic frames overwrite a texture the last frame may still sample */
 	for (y = 0; y < fullH; y++) {
 		memcpy((byte *)tex->surface.image + (size_t)y * tex->surface.pitch * 4,

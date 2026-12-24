@@ -611,7 +611,7 @@ vm_t *VM_Create(const char *module, intptr_t (*systemCalls)(intptr_t *), vmInter
 
 	do {
 #ifdef WIIU_NATIVE_CGAME
-		if (interpret == VMI_NATIVE && !Q_stricmp(module, "qagame")) {
+		if (interpret == VMI_NATIVE && (!Cvar_VariableString("fs_game")[0] || !Q_stricmp(Cvar_VariableString("fs_game"), BASEGAME)) && !Q_stricmp(module, "qagame")) {
 			Q_strncpyz(filename, module, sizeof(filename));
 			retval = VMI_NATIVE;
 		} else
