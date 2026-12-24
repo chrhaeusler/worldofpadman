@@ -123,17 +123,26 @@ static GX2Texture *s_whiteTex;    /* 8x8 white — unbound-sampler safety */
 
 /* ---- per-frame staging rings, reset on frame open; overflow stalls with GX2DrawDone. ---- */
 
-#define GX2BE_RING_VERTS    (256 * 1024)                 /* 8 MB of gx2vert_t */
-#define GX2BE_RING_INDEXES  (768 * 1024)                 /* 3 MB of u32 */
-#define GX2BE_MAX_DRAWS     8192                         /* uniform rows/frame */
+#define GX2BE_NUM_RINGS     2
+#define GX2BE_RING_VERTS    (128 * 1024)                 /* 4 MB per ring */
+#define GX2BE_RING_INDEXES  (384 * 1024)                 /* 1.5 MB per ring */
+#define GX2BE_MAX_DRAWS     4096                         /* uniform rows per ring */
 
-static gx2vert_t *s_ringVerts;    /* memalign(256) */
-static uint32_t  *s_ringIndexes;  /* memalign(256) */
+static gx2vert_t *s_ringVertsBuf[GX2BE_NUM_RINGS];
+static uint32_t  *s_ringIndexesBuf[GX2BE_NUM_RINGS];
+static uint32_t (*s_vsRowsBuf[GX2BE_NUM_RINGS])[64];
+static uint32_t (*s_psRowsBuf[GX2BE_NUM_RINGS])[64];
+static OSTime     s_ringTs[GX2BE_NUM_RINGS];
+static qboolean   s_ringBusy[GX2BE_NUM_RINGS];
+static int        s_ringSlot;
+
+static gx2vert_t *s_ringVerts;    /* active ring */
+static uint32_t  *s_ringIndexes;  /* active ring */
 static uint32_t   s_ringVertPos;
 static uint32_t   s_ringIndexPos;
 
 /* One 256-byte row per draw for VS(mvp)/PS(mode) blocks — hw GX2 UBO base rule. */
-static uint32_t (*s_vsRows)[64];  /* memalign(256), GX2BE_MAX_DRAWS rows */
+static uint32_t (*s_vsRows)[64];  /* active ring */
 static uint32_t (*s_psRows)[64];
 static uint32_t   s_drawIndex;
 static qboolean   s_ringWarned;
@@ -286,7 +295,15 @@ static void GX2BE_EnsureFrame(void)
 	} else
 #endif
 	WHBGfxBeginRender();      /* waits previous flip */
-	GX2BE_WaitGpu();          /* rings/uniform rows are reused below */
+	s_ringSlot = (s_ringSlot + 1) % GX2BE_NUM_RINGS;
+	if (s_ringBusy[s_ringSlot]) {
+		GX2WaitTimeStamp(s_ringTs[s_ringSlot]);
+		s_ringBusy[s_ringSlot] = qfalse;
+	}
+	s_ringVerts = s_ringVertsBuf[s_ringSlot];
+	s_ringIndexes = s_ringIndexesBuf[s_ringSlot];
+	s_vsRows = s_vsRowsBuf[s_ringSlot];
+	s_psRows = s_psRowsBuf[s_ringSlot];
 	WHBGfxBeginRenderTV();    /* binds TV context + targets */
 
 	s_ringVertPos = 0;
@@ -1165,13 +1182,23 @@ static qboolean GX2BE_InitPipeline(void)
 	/* Without this, near-plane-straddling triangles rasterize as full-screen wedges (view weapon). */
 	GX2SetRasterizerClipControl(TRUE, TRUE);
 
-	/* Staging rings */
-	s_ringVerts = memalign(256, sizeof(gx2vert_t) * GX2BE_RING_VERTS);
-	s_ringIndexes = memalign(256, sizeof(uint32_t) * GX2BE_RING_INDEXES);
-	s_vsRows = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
-	s_psRows = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
+	/* Double-buffered staging rings */
+	for (i = 0; i < GX2BE_NUM_RINGS; i++) {
+		s_ringVertsBuf[i] = memalign(256, sizeof(gx2vert_t) * GX2BE_RING_VERTS);
+		s_ringIndexesBuf[i] = memalign(256, sizeof(uint32_t) * GX2BE_RING_INDEXES);
+		s_vsRowsBuf[i] = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
+		s_psRowsBuf[i] = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
+		if (!s_ringVertsBuf[i] || !s_ringIndexesBuf[i] || !s_vsRowsBuf[i] || !s_psRowsBuf[i]) {
+			ri.Printf(PRINT_ALL, "^1GX2BE: staging ring %u allocation FAILED\n", i);
+			return qfalse;
+		}
+	}
+	s_ringVerts = s_ringVertsBuf[0];
+	s_ringIndexes = s_ringIndexesBuf[0];
+	s_vsRows = s_vsRowsBuf[0];
+	s_psRows = s_psRowsBuf[0];
 	s_drcQuad = memalign(256, sizeof(gx2vert_t) * 4);
-	if (!s_ringVerts || !s_ringIndexes || !s_vsRows || !s_psRows || !s_drcQuad) {
+	if (!s_drcQuad) {
 		ri.Printf(PRINT_ALL, "^1GX2BE: staging ring allocation FAILED\n");
 		return qfalse;
 	}
@@ -1484,6 +1511,8 @@ static void GX2BE_SubmitFrame(void)
 	GX2Flush();
 	s_gpuFrameTs = GX2GetLastSubmittedTimeStamp();
 	s_gpuPending = qtrue;
+	s_ringTs[s_ringSlot] = s_gpuFrameTs;
+	s_ringBusy[s_ringSlot] = qtrue;
 }
 
 void GLimp_EndFrame(void)
