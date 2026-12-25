@@ -267,7 +267,8 @@ static void GX2BE_UpdateGammaBlock(void)
 	              s_gammaBlock, sizeof(s_gammaBlock));
 }
 
-typedef struct { qboolean active; uint32_t v0, vc, i0, ic; unsigned long bits; int cull, poly, t0, t1; qboolean mir; uint32_t mvpGen; float mode[4]; } gx2batch_t;
+typedef struct { qboolean active, worldSpace; uint32_t v0, vc, i0, ic; unsigned long bits; int cull, poly, t0, t1; qboolean mir; uint32_t mvpGen; float mode[4]; float mv[16]; } gx2batch_t;
+static void GX2BE_XformVerts(gx2vert_t *v, uint32_t n, const float *m) { uint32_t i; for (i = 0; i < n; i++) { float x = v[i].x, y = v[i].y, z = v[i].z; v[i].x = m[0]*x + m[4]*y + m[8]*z + m[12]; v[i].y = m[1]*x + m[5]*y + m[9]*z + m[13]; v[i].z = m[2]*x + m[6]*y + m[10]*z + m[14]; } }
 static gx2batch_t s_bat;
 static void GX2BE_FlushBatch(void) {
 	if (!s_bat.active || !s_bat.ic) { s_bat.active = qfalse; return; }
@@ -861,8 +862,26 @@ void GX2BE_DrawTess(int numIndexes, const unsigned int *indexes)
 	int k0 = gx2beState.boundtex[0], k1 = gx2beState.tex2DEnabled[1] ? gx2beState.boundtex[1] : GX2BE_TEXKEY_FALLBACK;
 	float md[4] = { gx2beState.tex2DEnabled[0] ? 1.f : 0.f, gx2beState.tex2DEnabled[1] ? 1.f : 0.f, (gx2beState.texenv[1] == GL_ADD) ? 1.f : 0.f, 0.f };
 	switch (gx2beState.stateBits & GLS_ATEST_BITS) { case GLS_ATEST_GT_0: md[3]=1.f; break; case GLS_ATEST_LT_80: md[3]=2.f; break; case GLS_ATEST_GE_80: md[3]=3.f; break; }
-	qboolean mrg = s_bat.active && s_bat.bits==gx2beState.stateBits && s_bat.cull==gx2beState.faceCulling && s_bat.poly==gx2beState.polyOffsetOn && s_bat.mir==backEnd.viewParms.isMirror && s_bat.t0==k0 && s_bat.t1==k1 && (s_ringVertPos+numVerts<=GX2BE_RING_VERTS) && (s_ringIndexPos+(uint32_t)numIndexes<=GX2BE_RING_INDEXES) && s_bat.mvpGen==s_mvpGen && !memcmp(s_bat.mode,md,sizeof(md));
+	qboolean stateSame = s_bat.active && s_bat.bits==gx2beState.stateBits && s_bat.cull==gx2beState.faceCulling && s_bat.poly==gx2beState.polyOffsetOn && s_bat.mir==backEnd.viewParms.isMirror && s_bat.t0==k0 && s_bat.t1==k1 && (s_ringVertPos+numVerts<=GX2BE_RING_VERTS) && (s_ringIndexPos+(uint32_t)numIndexes<=GX2BE_RING_INDEXES) && !memcmp(s_bat.mode,md,sizeof(md));
+	qboolean mvpSame = stateSame && (s_bat.mvpGen==s_mvpGen);
+	qboolean mvpCanMerge = stateSame && !mvpSame && (s_bat.worldSpace || s_bat.vc <= 512) && numVerts <= 512;
+	qboolean mrg = mvpSame || mvpCanMerge;
 	uint32_t baseV = mrg ? s_bat.vc : 0;
+	if (mvpCanMerge) {
+		if (!s_bat.worldSpace) {
+			uint32_t *row; int i;
+			GX2BE_XformVerts(&s_ringVerts[s_bat.v0], s_bat.vc, s_bat.mv);
+			if (s_drawIndex >= GX2BE_MAX_DRAWS) { GX2BE_FlushBatch(); mrg = qfalse; baseV = 0; }
+			else {
+				row = s_vsRows[s_drawIndex++];
+				for (i = 0; i < 16; i++) row[i] = GX2R_SwapF32(gx2beState.projMtx[i]);
+				GX2Invalidate(GX2_INVALIDATE_MODE_CPU | GX2_INVALIDATE_MODE_UNIFORM_BLOCK, row, 64 * sizeof(uint32_t));
+				GX2SetVertexUniformBlock(s_vsBlockLoc, 16 * sizeof(uint32_t), row);
+				s_lastVsRowBound = row; s_curVsRow = NULL; s_mvpDirty = qtrue;
+				s_bat.worldSpace = qtrue;
+			}
+		}
+	}
 	if (!mrg) {
 		GX2BE_FlushBatch();
 		dst = GX2BE_AllocVerts(numVerts);
@@ -872,7 +891,7 @@ void GX2BE_DrawTess(int numIndexes, const unsigned int *indexes)
 		GX2BE_ApplyRenderState(); GX2BE_ApplyUniforms();
 		if (k0 != s_lastTexKey[0]) { GX2BE_BindTextureUnit(0, s_baseSamplerLoc); s_lastTexKey[0] = k0; }
 		if (k1 != s_lastTexKey[1]) { if (gx2beState.tex2DEnabled[1]) GX2BE_BindTextureUnit(1, s_lmSamplerLoc); else { GX2SetPixelTexture(s_whiteTex, s_lmSamplerLoc); GX2SetPixelSampler(&s_samplers[0][0], s_lmSamplerLoc); } s_lastTexKey[1] = k1; }
-		s_bat.active=qtrue; s_bat.v0=s_ringVertPos; s_bat.vc=0; s_bat.i0=s_ringIndexPos; s_bat.ic=0; s_bat.bits=gx2beState.stateBits; s_bat.cull=gx2beState.faceCulling; s_bat.poly=gx2beState.polyOffsetOn; s_bat.mir=backEnd.viewParms.isMirror; s_bat.t0=k0; s_bat.t1=k1; s_bat.mvpGen=s_mvpGen; memcpy(s_bat.mode,md,sizeof(md));
+		s_bat.active=qtrue; s_bat.worldSpace=qfalse; s_bat.v0=s_ringVertPos; s_bat.vc=0; s_bat.i0=s_ringIndexPos; s_bat.ic=0; s_bat.bits=gx2beState.stateBits; s_bat.cull=gx2beState.faceCulling; s_bat.poly=gx2beState.polyOffsetOn; s_bat.mir=backEnd.viewParms.isMirror; s_bat.t0=k0; s_bat.t1=k1; s_bat.mvpGen=s_mvpGen; memcpy(s_bat.mode,md,sizeof(md)); memcpy(s_bat.mv,gx2beState.mvMtx,sizeof(s_bat.mv));
 	} else { dst = &s_ringVerts[s_ringVertPos]; }
 	dstIdx = &s_ringIndexes[s_ringIndexPos];
 
@@ -888,6 +907,7 @@ void GX2BE_DrawTess(int numIndexes, const unsigned int *indexes)
 		size_t cStride = (size_t)gx2beState.clrStride;
 		(void)v;
 		GX2BE_CopyVertsRange(dst, pos, clr, st0, st1, pStride, t0Stride, t1Stride, cStride, 0, numVerts);
+		if (s_bat.worldSpace) GX2BE_XformVerts(dst, numVerts, gx2beState.mvMtx);
 	}
 
 	if (!baseV) memcpy(dstIdx, indexes, (size_t)numIndexes * sizeof(uint32_t));
