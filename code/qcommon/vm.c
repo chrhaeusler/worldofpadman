@@ -538,7 +538,11 @@ vm_t *VM_Restart(vm_t *vm, qboolean unpure) {
 	vmHeader_t *header;
 
 	// DLL's can't be restarted in place
+#ifdef WIIU_NATIVE_CGAME
+	if (vm->dllHandle || (unpure && (!Cvar_VariableString("fs_game")[0] || !Q_stricmp(Cvar_VariableString("fs_game"), BASEGAME)))) {
+#else
 	if (vm->dllHandle) {
+#endif
 		char name[MAX_QPATH];
 		intptr_t (*systemCall)(intptr_t * parms);
 
