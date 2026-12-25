@@ -323,7 +323,7 @@ static sfxHandle_t S_Base_RegisterSound(const char *name, qboolean compressed) {
 	}
 
 	sfx = S_FindName(name);
-	if (!sfx) {
+	if (!sfx || sfx->defaultSound) {
 		return 0;
 	}
 
@@ -340,6 +340,17 @@ static sfxHandle_t S_Base_RegisterSound(const char *name, qboolean compressed) {
 
 #ifndef __WIIU__
 	S_memoryLoad(sfx);
+#else
+	{
+		char alt[MAX_QPATH];
+		qboolean found = (FS_ReadFile(sfx->soundName, NULL) >= 0);
+		if (!found) { Com_sprintf(alt, sizeof(alt), "%s.wav", sfx->soundName); found = (FS_ReadFile(alt, NULL) >= 0); }
+		if (!found) { Com_sprintf(alt, sizeof(alt), "%s.ogg", sfx->soundName); found = (FS_ReadFile(alt, NULL) >= 0); }
+		if (!found) {
+			sfx->defaultSound = qtrue;
+			sfx->inMemory = qtrue;
+		}
+	}
 #endif
 
 	if (sfx->defaultSound) {
