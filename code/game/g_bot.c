@@ -384,7 +384,8 @@ static void AddBotToSpawnQueue(int clientNum, int delay) {
 	int n;
 #ifdef __WIIU__
 	if (level.time < 5000) {
-		delay = 0;
+		static int s_wiiuInitSpawnSlot = 0;
+		delay = 1500 + (s_wiiuInitSpawnSlot++ % 8) * 500;
 	}
 #endif
 
