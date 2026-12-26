@@ -129,6 +129,7 @@ typedef struct {
 } SkinData_t;
 
 typedef struct {
+	char modeldir[MAX_UIMODELS][32];
 	qhandle_t modelicons[MAX_UIMODELS];
 	qhandle_t modeliconsB[MAX_UIMODELS];
 	int nummodel;
@@ -218,6 +219,12 @@ UI_PlayerSettings_SwitchModel
 */
 static void UI_PlayerSettings_SwitchModel(const char *model) {
 	vec3_t viewangles;
+#ifdef __PS4__
+	if (trap_Cvar_VariableValue("cl_paused")) {
+		Q_strncpyz(s_playersettings.playerModel, model, sizeof(s_playersettings.playerModel));
+		return;
+	}
+#endif
 	UI_PlayerInfo_SetModel(&s_playersettings.playerinfo, model);
 	Q_strncpyz(s_playersettings.playerModel, model, sizeof(s_playersettings.playerModel));
 	viewangles[YAW] = 180 + 10;
@@ -236,6 +243,10 @@ UI_PlayerSettings_DrawPlayer
 static void UI_PlayerSettings_DrawPlayer(void *self) {
 	menubitmap_s *b;
 	char buf[MAX_QPATH];
+#ifdef __PS4__
+	if (trap_Cvar_VariableValue("cl_paused"))
+		return;
+#endif
 
 	trap_Cvar_VariableStringBuffer("model", buf, sizeof(buf));
 	if (strcmp(buf, s_playersettings.playerModel) != 0) {
@@ -548,6 +559,7 @@ static void UI_PlayerSettings_BuildList(void) {
 				tmpskinnum++;
 			}
 		}
+		Q_strncpyz(ps_playericons.modeldir[ps_playericons.nummodel], dirptr, sizeof(ps_playericons.modeldir[0]));
 		ps_playericons.lastskinicon[ps_playericons.nummodel] = tmpskinnum - 1;
 		ps_playericons.nummodel++;
 	}
@@ -596,12 +608,7 @@ static void UI_PlayerSettings_Draw(void) {
 		const int mIdx = i + s_playersettings.firstmodel;
 #ifdef __PS4__
 		if (mIdx < ps_playericons.nummodel && !ps_playericons.modelicons[mIdx]) {
-			int firstSkin = (mIdx == 0) ? 0 : (ps_playericons.lastskinicon[mIdx - 1] + 1);
-			char dirBuf[MAX_MODELSKINNAME_STR];
-			char *slash;
-			Q_strncpyz(dirBuf, ps_playericons.modelskins[firstSkin].name, sizeof(dirBuf));
-			slash = strchr(dirBuf, '/');
-			if (slash) *slash = '\0';
+			const char *dirBuf = ps_playericons.modeldir[mIdx];
 			ps_playericons.modelicons[mIdx] = trap_R_RegisterShaderNoMip(va("models/wop_players/%s/menu_icon", dirBuf));
 			ps_playericons.modeliconsB[mIdx] = trap_R_RegisterShaderNoMip(va("models/wop_players/%s/menu_iconb", dirBuf));
 			if (!ps_playericons.modelicons[mIdx])
