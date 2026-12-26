@@ -33,3 +33,6 @@ GfxHeapAllocMEM2(uint32_t size,
 
 void
 GfxHeapFreeMEM2(void *block);
+
+void
+WHBGfxOnResume(void);
