@@ -384,7 +384,8 @@ static void AddBotToSpawnQueue(int clientNum, int delay) {
 	int n;
 #ifdef __WIIU__
 	if (level.time < 5000) {
-		delay = 0;
+		static int s_wiiuInitSpawnSlot = 0;
+		delay = 1500 + (s_wiiuInitSpawnSlot++ % 8) * 500;
 	}
 #endif
 
@@ -673,9 +674,11 @@ void Svcmd_AddBot_f(void) {
 
 	// if this was issued during gameplay and we are playing locally,
 	// go ahead and load the bot's media immediately
+#ifndef __WIIU__
 	if (level.time - level.startTime > 1000 && trap_Cvar_VariableIntegerValue("cl_running")) {
 		trap_SendServerCommand(-1, "loaddefered\n"); // FIXME: spelled wrong, but not changing for demo
 	}
+#endif
 }
 
 /*

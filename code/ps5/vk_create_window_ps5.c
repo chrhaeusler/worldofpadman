@@ -84,7 +84,16 @@ qboolean VKimp_CreateSurface( VkInstance instance, VkSurfaceKHR *surface )
 		if ( r_ps5Refresh->integer > 0 && mp->refreshRate > (uint32_t)( r_ps5Refresh->integer * 1000 + 500 ) ) continue;
 		pick = i;
 	}
-	if ( pick == count ) pick = 0;
+	if ( pick == count ) {
+		uint32_t bestDiff = UINT32_MAX;
+		pick = 0;
+		for ( i = 0; i < count; i++ ) {
+			uint32_t h = modes[i].parameters.visibleRegion.height;
+			uint32_t diff = ( (int)h > glConfig.vidHeight ) ? ( h - (uint32_t)glConfig.vidHeight ) : ( (uint32_t)glConfig.vidHeight - h );
+			if ( diff < bestDiff ) { bestDiff = diff; pick = i; }
+		}
+		ri.Printf( PRINT_WARNING, "PS5 display: no exact %dx%d mode found, falling back to mode %u (%ux%u)\n", glConfig.vidWidth, glConfig.vidHeight, pick, modes[pick].parameters.visibleRegion.width, modes[pick].parameters.visibleRegion.height );
+	}
 
 	memset( &desc, 0, sizeof( desc ) );
 	desc.sType = VK_STRUCTURE_TYPE_DISPLAY_SURFACE_CREATE_INFO_KHR;

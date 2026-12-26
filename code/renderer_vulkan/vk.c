@@ -1,6 +1,6 @@
 #include "tr_local.h"
 #ifdef __PS5__
-#define VK_FENCE_TIMEOUT_NS UINT64_MAX
+#define VK_FENCE_TIMEOUT_NS (10 * 1000000000ULL)
 #else
 #define VK_FENCE_TIMEOUT_NS (5 * 1000000000ULL)
 #endif
