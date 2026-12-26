@@ -303,7 +303,6 @@ int main( int argc, char **argv )
 	NET_Init();
 
 	while ( 1 ) {
-		IN_Frame();
 		Com_Frame();
 	}
 	return 0;

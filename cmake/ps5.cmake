@@ -46,7 +46,7 @@ function(ps5_add_native_module MOD DEFINE INCDIR)
     COMMAND "${PS5_PAYLOAD_SDK}/bin/prospero-lld" -r -T "${LD_SCRIPT}" $<TARGET_OBJECTS:wop_${MOD}_objs> -o "${PART_OBJ}"
     COMMAND "${PS5_PAYLOAD_SDK}/bin/llvm-objcopy" --redefine-sym dllEntry=${MOD}_dllEntry --redefine-sym vmMain=${MOD}_vmMain "${PART_OBJ}" "${REN_OBJ}"
     COMMAND "${PS5_PAYLOAD_SDK}/bin/llvm-objcopy" -G ${MOD}_dllEntry -G ${MOD}_vmMain -G __${MOD}_data_start -G __${MOD}_data_end -G __${MOD}_bss_start -G __${MOD}_bss_end "${REN_OBJ}" "${OUT_OBJ}"
-    DEPENDS wop_${MOD}_objs ${MOD_SRCS} "${LD_SCRIPT}"
+    DEPENDS wop_${MOD}_objs $<TARGET_OBJECTS:wop_${MOD}_objs> ${MOD_SRCS} "${LD_SCRIPT}"
     COMMAND_EXPAND_LISTS
     COMMENT "Building native PS5 ${MOD} module"
   )
