@@ -9,7 +9,7 @@ static const char *PS4_ResolveShaderFile(const char *name, int variant, GLenum s
 	qboolean isVp = (shaderType == GL_VERTEX_SHADER);
 	if (!strcmp(name, "generic")) {
 		int idx = ((variant & 1) ? 1 : 0) | ((variant & 2) ? 2 : 0) | ((variant & 8) ? 4 : 0) | ((variant & 16) ? 8 : 0);
-		return isVp ? ps4_map_generic_vp[idx] : ps4_map_generic_fp[idx];
+		return isVp ? ps4_map_generic_vp[idx | 2] : ps4_map_generic_fp[idx];
 	}
 	if (!strcmp(name, "fogpass")) {
 		int idx = (variant & 1) ? 1 : 0;
