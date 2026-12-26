@@ -2115,8 +2115,20 @@ static image_t *R_CreateImage2(const char *name, byte *pic, int width, int heigh
 	// Possibly scale image before uploading.
 	// if not rgba8 and uploading an image, skip picmips.
 	if (!cubemap) {
-		if (rgba8)
+		if (rgba8) {
+#ifdef __PS4__
+			if (pic) {
+				int maxDim = !Q_stricmpn(name, "env/", 4) ? 512 : 1024;
+				while (width > maxDim || height > maxDim) {
+					int nw = MAX(1, width >> 1), nh = MAX(1, height >> 1);
+					R_MipMapsRGB(pic, width, height);
+					width = nw;
+					height = nh;
+				}
+			}
+#endif
 			scaled = RawImage_ScaleToPower2(&pic, &width, &height, type, flags, &resampledBuffer);
+		}
 		else if (pic && picmip) {
 			for (miplevel = r_picmip->integer; miplevel > 0 && numMips > 1; miplevel--, numMips--) {
 				int size = CalculateMipSize(width, height, picFormat);
