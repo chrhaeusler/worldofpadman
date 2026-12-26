@@ -30,7 +30,7 @@
 #include "wiiu_workers.h"
 /* Exit-only teardown, never vid_restart -- must run before ProcUIShutdown() or it hangs. */
 void GLimp_ShutdownFinal(void);
-void WHBGfxOnResume(void);
+#include "../renderergx2/whb_gfx_heap.h"
 #endif
 
 void  CON_Init(void);
@@ -367,14 +367,24 @@ int main(int argc, char **argv)
 			/* Create qkey if missing. */
 			{
 				FILE *kf = fopen(WIIU_BASE_PATH "/qkey", "rb");
+				int need_key = 1;
 				if (kf) {
+					unsigned char chk[16];
+					if (fread(chk, 1, 16, kf) == 16) {
+						int b, legacy = 1;
+						for (b = 0; b < 16; b++) if (chk[b] != (unsigned char)b) legacy = 0;
+						if (!legacy) need_key = 0;
+					}
 					fclose(kf);
-				} else {
+				}
+				if (need_key) {
 					kf = fopen(WIIU_BASE_PATH "/qkey", "wb");
 					if (kf) {
 						unsigned char buf[2048];
+						uint32_t st = (uint32_t)OSGetTick() ^ (uint32_t)OSGetSystemTime() ^ 0x9E3779B9u;
 						int b;
-						for (b = 0; b < 2048; b++) buf[b] = (unsigned char)(b & 0xFF);
+						if (!st) st = 0x12345678u;
+						for (b = 0; b < 2048; b++) { st ^= st << 13; st ^= st >> 17; st ^= st << 5; buf[b] = (unsigned char)(st >> 24); }
 						fwrite(buf, 1, 2048, kf);
 						fclose(kf);
 					}

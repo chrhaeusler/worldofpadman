@@ -3,7 +3,7 @@ extern void CL_AssistToast( const char *msg );
 #include <string.h>
 #include "../client/client.h"
 #include "../input/con_osk.h"
-#include "platform.h"
+#include "ps_platform.h"
 
 #define PAD_L2              0x0100u
 #define PAD_R2              0x0200u
@@ -619,6 +619,8 @@ void IN_Frame( void )
 		cursor_accum_x = 0.0f;
 		cursor_accum_y = 0.0f;
 		menu_cursor_active = qfalse;
+		if ( in_menu )
+			Com_QueueEvent( 0, SE_MOUSE, 0, 0, 0, NULL );
 		prev_in_menu = in_menu;
 	}
 

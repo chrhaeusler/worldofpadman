@@ -14,6 +14,8 @@ static size_t s_mem_size = USER_MEM_SIZE;
 static int s_last_reserve_ret;
 static int s_last_map_ret;
 static size_t s_actual_size; /* size that succeeded */
+static off_t s_dmem_phys = -1;
+static int s_using_dmem = 0;
 
 int malloc_init(void)
 {
@@ -23,8 +25,32 @@ int malloc_init(void)
 	if (s_mspace)
 		return 0;
 
-	/* Try 2GB->128MB with MAP_FIXED first. Hunk (1536MB) + zone (64MB)
-	 * both draw from this pool, so the ceiling must clear that combined total. */
+	size_t total_dmem = sceKernelGetDirectMemorySize();
+
+	/* Split 768 MB total Direct Memory: 256 MB WB_ONION CPU heap + 506 MB Piglet (250 MB SystemShared + 256 MB VideoShared). */
+	static const size_t try_dmem_sizes[] = {
+		0x10000000ULL, /*  256 MB */
+		0
+	};
+	for (int i = 0; try_dmem_sizes[i] != 0; i++) {
+		sz = try_dmem_sizes[i];
+		off_t phys = -1;
+		int ares = sceKernelAllocateDirectMemory(0, (off_t)total_dmem, sz, USER_MEM_ALIGN, 0, &phys);
+		if (ares < 0)
+			continue;
+		s_mem_start = NULL;
+		res = sceKernelMapNamedDirectMemory(&s_mem_start, sz, ORBIS_KERNEL_PROT_CPU_RW, 0, phys, USER_MEM_ALIGN, "WoP Direct Mem");
+		s_last_map_ret = res;
+		if (res == 0) {
+			s_dmem_phys = phys;
+			s_using_dmem = 1;
+			s_last_reserve_ret = 0;
+			goto success;
+		}
+		sceKernelReleaseDirectMemory(phys, sz);
+	}
+
+	/* Fallback: Flexible Memory if Direct Memory is unavailable. */
 	static const size_t try_sizes_fixed[] = {
 		0x10000000ULL, /*  256 MB */
 		0x0C000000ULL, /*  192 MB */
@@ -84,7 +110,8 @@ success:
 	s_mmsize.ver = 1;
 	sceLibcMspaceMallocStatsFast(s_mspace, &s_mmsize);
 
-	printf("[user_mem] Flexible memory: %zu MB @ %p\n",
+	printf("[user_mem] Active heap (%s): %zu MB @ %p\n",
+	       s_using_dmem ? "DirectMemory WB_ONION" : "FlexibleMemory",
 	       (size_t)(sz / (1024ULL*1024ULL)), s_mem_start);
 	return 0;
 }
@@ -110,13 +137,19 @@ int malloc_finalize(void)
 		s_mspace = NULL;
 	}
 
-	res = sceKernelReleaseFlexibleMemory(s_mem_start, s_mem_size);
-	if (res < 0)
-		return 1;
-
-	res = sceKernelMunmap(s_mem_start, s_mem_size);
-	if (res < 0)
-		return 1;
+	if (s_using_dmem) {
+		sceKernelMunmap(s_mem_start, s_mem_size);
+		sceKernelReleaseDirectMemory(s_dmem_phys, s_mem_size);
+		s_using_dmem = 0;
+		s_dmem_phys = -1;
+	} else {
+		res = sceKernelReleaseFlexibleMemory(s_mem_start, s_mem_size);
+		if (res < 0)
+			return 1;
+		res = sceKernelMunmap(s_mem_start, s_mem_size);
+		if (res < 0)
+			return 1;
+	}
 
 	return 0;
 }

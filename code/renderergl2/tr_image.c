@@ -2381,6 +2381,20 @@ image_t *R_FindImageFile(const char *name, imgType_t type, imgFlags_t flags) {
 		return NULL;
 	}
 
+	{
+		const unsigned char *p = (const unsigned char *)name;
+		int len = 0;
+		while (p[len]) {
+			if (p[len] < 32 || p[len] >= 127 || p[len] == ':') {
+				return NULL;
+			}
+			len++;
+		}
+		if (len < 2 || !Q_stricmp(name, "noshader")) {
+			return NULL;
+		}
+	}
+
 	hash = generateHashValue(name);
 
 	//
