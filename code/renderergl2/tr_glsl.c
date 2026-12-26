@@ -243,10 +243,11 @@ static void GLSL_GetShaderHeader( GLenum shaderType, const GLchar *extra, char *
 	{
 		if (qglesMajorVersion >= 3 && glRefConfig.glslMajorVersion >= 3)
 			Q_strcat(dest, size, "#version 300 es\n");
-		else if (glRefConfig.glslMajorVersion > 1 || (glRefConfig.glslMajorVersion == 1 && glRefConfig.glslMinorVersion >= 50))
-			Q_strcat(dest, size, "#version 100\n"); // FORCED for PS4/GLES2
+		else if (glRefConfig.glslMajorVersion > 1 ||
+				 (glRefConfig.glslMajorVersion == 1 && glRefConfig.glslMinorVersion >= 50))
+			Q_strcat(dest, size, "#version 150\n");
 		else
-			Q_strcat(dest, size, "#version 100\n"); // FORCED for PS4/GLES2
+			Q_strcat(dest, size, "#version 130\n");
 
 		// `extra' may contain #extension which must be directly after #version
 		if (extra)
