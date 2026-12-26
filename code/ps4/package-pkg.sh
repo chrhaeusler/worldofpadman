@@ -15,9 +15,11 @@ cp "$STAGE/eboot.bin" "$BUILD_DIR/eboot.bin"
 cp "$TOOLCHAIN/samples/hello_world/sce_sys/about/right.sprx" "$STAGE/sce_sys/about/right.sprx"
 cp "$ROOT/misc/ps5/icon0.png" "$STAGE/sce_sys/icon0.png"
 python3 -c "from PIL import Image; Image.open('$ROOT/misc/ps5/launch-background-source.png').convert('RGBA').resize((1920,1080),Image.Resampling.LANCZOS).save('$STAGE/sce_sys/pic1.png'); Image.open('$ROOT/misc/ps5/background-source.png').convert('RGBA').resize((1000,560),Image.Resampling.LANCZOS).save('$STAGE/sce_sys/pic0.png')"
+SHADER_SRC="$ROOT/wop-sources/ioQuake3-PS4/fixes/shaderbin"
+[ -d "$SHADER_SRC" ] && ls "$SHADER_SRC"/*.bin >/dev/null 2>&1 || { echo "ERROR: Missing precompiled shader blobs in $SHADER_SRC" >&2; exit 1; }
 mkdir -p "$STAGE/fixes/shaderbin"
-cp -f "$ROOT/wop-sources/ioQuake3-PS4/fixes/shaderbin/"*.bin "$STAGE/fixes/shaderbin/" 2>/dev/null || true
-EXTRA_FILES=$(cd "$STAGE" && ls fixes/shaderbin/*.bin 2>/dev/null | tr "\n" " ")
+cp -f "$SHADER_SRC/"*.bin "$STAGE/fixes/shaderbin/"
+EXTRA_FILES=$(cd "$STAGE" && ls fixes/shaderbin/*.bin | tr "\n" " ")
 SFO="$STAGE/sce_sys/param.sfo"
 "$BIN/PkgTool.Core" sfo_new "$SFO"
 "$BIN/PkgTool.Core" sfo_setentry "$SFO" APP_TYPE --type Integer --maxsize 4 --value 1
