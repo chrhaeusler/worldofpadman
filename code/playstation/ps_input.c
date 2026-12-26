@@ -3,7 +3,7 @@ extern void CL_AssistToast( const char *msg );
 #include <string.h>
 #include "../client/client.h"
 #include "../input/con_osk.h"
-#include "platform.h"
+#include "ps_platform.h"
 
 #define PAD_L2              0x0100u
 #define PAD_R2              0x0200u
@@ -666,13 +666,8 @@ void IN_Frame( void )
 		int key = in_menu ? ps5Buttons[i].key_menu : ps5Buttons[i].key_game;
 		if ( !key )
 			key = ps5Buttons[i].key_game;
-		if ( in_menu && menu_cursor_active && key == K_ENTER && ( catcher & KEYCATCH_UI ) && !( catcher & ( KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) ) {
-			if ( triggered & ps5Buttons[i].mask ) {
-				Com_QueueEvent( 0, SE_KEY, K_ENTER, qtrue, 0, NULL );
-				Com_QueueEvent( 0, SE_KEY, K_ENTER, qfalse, 0, NULL );
-			}
+		if ( in_menu && menu_cursor_active && key == K_ENTER && ( catcher & KEYCATCH_UI ) && !( catcher & ( KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) )
 			key = K_MOUSE1;
-		}
 		if ( !key )
 			continue;
 
