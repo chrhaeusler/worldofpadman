@@ -1856,10 +1856,10 @@ void Menu_Cache(void) {
 	uis.rb_off = trap_R_RegisterShaderNoMip("menu/art/switch_off");
 
 	uis.whiteShader = trap_R_RegisterShaderNoMip("white");
+#ifndef __PS4__
 	uis.menubgfx = trap_R_RegisterShaderNoMip("menu/bg/menubgfx");
 	uis.mainbgfx = trap_R_RegisterShaderNoMip("menu/bg/mainbgfx");
 	uis.mainbg = trap_R_RegisterShaderNoMip("menu/bg/main");
-#ifndef __PS4__
 	uis.connectbg = trap_R_RegisterShaderNoMip("menu/bg/connect");
 	uis.setupbg = trap_R_RegisterShaderNoMip("menu/bg/setup");
 	uis.systembg = trap_R_RegisterShaderNoMip("menu/bg/system");

@@ -1215,12 +1215,21 @@ static void UI_DrawMenu(menuframework_s *menu) {
 
 			// draw the background
 			if (menu->bgparts) {
-				if (menu->bgparts & BGP_MAINFX)
+				if (menu->bgparts & BGP_MAINFX) {
+					if (!uis.mainbgfx)
+						uis.mainbgfx = trap_R_RegisterShaderNoMip("menu/bg/mainbgfx");
 					UI_DrawHandlePic(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, uis.mainbgfx);
-				if (menu->bgparts & BGP_MENUFX)
+				}
+				if (menu->bgparts & BGP_MENUFX) {
+					if (!uis.menubgfx)
+						uis.menubgfx = trap_R_RegisterShaderNoMip("menu/bg/menubgfx");
 					UI_DrawHandlePic(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, uis.menubgfx);
-				if (menu->bgparts & BGP_MAIN)
+				}
+				if (menu->bgparts & BGP_MAIN) {
+					if (!uis.mainbg)
+						uis.mainbg = trap_R_RegisterShaderNoMip("menu/bg/main");
 					UI_DrawHandlePic(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, uis.mainbg);
+				}
 				if (menu->bgparts & BGP_SETUP) {
 					if (!uis.setupbg)
 						uis.setupbg = trap_R_RegisterShaderNoMip("menu/bg/setup");
