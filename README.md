@@ -177,18 +177,18 @@ seta trigger_deadzone "0.25"     // PS4/PS5 analog L2/R2 triggers
 ## Known Limitations
 
 **Wii U:**
-- Booting into the main menu takes around 30 seconds due to the Wii U's SD card read bandwidth when indexing and decompressing the `.pk3` archives (with a brief black transition screen between the Cafe OS splash screen and the GX2 renderer initialization).
-- **First startup and first load of maps take longer** while `texcache.bin` is generated on the SD card; subsequent map switches are faster.
-- Framerate is mostly between 30 and 60 fps but may drop to 20 fps in large, wide-open maps.
-- World textures are downscaled to `256x256` (skyboxes to `512x512`, GUI wallpapers up to `1024px`) to fit Cafe OS memory constraints and improve loading times and framerate.
+- **First startup and first load of maps take longer** while `texcache.bin` is generated on the SD card; subsequent load times are faster.
+- Booting into a map can take up to 30 seconds due to the Wii U's SD card read bandwidth.
+- Framerate is mostly between 30 and 60 fps but may drop to 20 fps in some spots in large, wide-open maps such as `wop_trashmap`.
+- World textures are downscaled to `256x256` (skyboxes to `512x512`, GUI wallpapers to `1024px`) to fit Cafe OS memory constraints and improve loading times and framerate.
 - No external mouse support.
 - Wii Remote + Nunchuk untested.
 - VoIP via GamePad microphone is experimental.
 
 **PS4:**
 - Framerate is usually 60 fps but may drop in large, wide-open maps.
+- Opening *Setup* and subsequent submenus such as *Player* from the in-game pause menu on very large maps such as `wop_trashmap` can cause menu icons/images to go missing due to texture memory limits; configure settings from the main menu before starting a match as a workaround.
 - VoIP via external mic is not implemented yet.
-- Opening **Setup** and subsequent submenus from the in-game pause menu on very large maps such as *Trashmap* can cause menu icons/images to go missing due to texture memory limits; configure settings from the main menu before starting a match as a workaround.
 
 **PS5:**
 - VoIP via DualSense is experimental.
@@ -246,7 +246,7 @@ Produces the ready-to-deploy title directory `build-ps5/PPSA99517/` (`eboot.bin`
 
 These ports started from the question: *Can an LLM running locally on a jailbroken PlayStation 5 assist in porting World of Padman to the Nintendo Wii U?*
 
-- **Local Inference Server:** Jailbroken PS5 running [PS5LM](https://github.com/cobanov/PS5LM) (`llama.cpp` Vulkan backend, ~11.4 GB available VRAM) hosting quantized open-weight coding models (`Ternary-Bonsai-2.5-27B-Q2_0.gguf` and `Qwen3.5-9B-Coder-Q5_K_M.gguf`).
+- **Local Inference Server:** Jailbroken PS5 running [PS5LM](https://github.com/cobanov/PS5LM) (`llama.cpp` Vulkan backend, ~11.4 GB available VRAM) hosting quantized open-weight coding models (`Mellum2.1-12B-A2.5B-Instruct-Q4_K_M.gguf`, `OmniCoder-2-9B.Q5_K_M.gguf`, `Qwen3.5-9B-Coder-Q5_K_M.gguf`, and `Ternary-Bonsai-2.5-27B-Q2_0.gguf`).
 - **IDE & Agent:** VS Code on Debian 13 with *Cline* connected to the local PS5 endpoint for repository edits, builds, and console deployment.
 - **Architectural Co-Pilot:** Cloud LLM used for compiler/linker diagnostics, memory-budget analysis, and structuring small, hardware-verifiable patches.
 
