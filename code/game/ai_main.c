@@ -2071,7 +2071,7 @@ int BotAIStartFrame(int time) {
 	if (bot_memorydump.integer) {
 		trap_BotLibVarSet("memorydump", "1");
 		trap_Cvar_Set("bot_memorydump", "0");
-		Com_Printf("bstates %lu one state %lu ratio %f\n", sizeof(botstates), sizeof(bot_state_t),
+		Com_Printf("bstates %zu one state %zu ratio %f\n", sizeof(botstates), sizeof(bot_state_t),
 				 (double)sizeof(botstates) / sizeof(bot_state_t));
 	}
 	if (bot_saveroutingcache.integer) {

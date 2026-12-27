@@ -342,7 +342,7 @@ void UI_MusicBox_Init(void) {
 
 		if (i >= sizeof(playlist)) {
 			Com_Printf(S_COLOR_YELLOW MUSIC_MESSAGEPREFIX_S
-					   "Playlist from disk too large for internal buffer (is %d, max %ld), playlist will get cut!\n",
+					   "Playlist from disk too large for internal buffer (is %d, max %zu), playlist will get cut!\n",
 					   i, (sizeof(playlist) - 1));
 		}
 

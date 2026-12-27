@@ -100,7 +100,7 @@ void AddScore(gentity_t *ent, const vec3_t origin, int score, const char *reason
 
 	CalculateRanks();
 
-	G_LogPrintf("AddScore: %ld %d %s\n", (ent - g_entities), score, reason);
+	G_LogPrintf("AddScore: %td %d %s\n", (ent - g_entities), score, reason);
 }
 
 /*
@@ -924,7 +924,7 @@ void G_Damage(gentity_t *victim, gentity_t *inflictor, gentity_t *attacker, vec3
 
 	if (g_logDamage.integer) {
 		// "Damage: target-cid inflictor-cid attacker-cid damage meansofdeath"
-		G_LogPrintf("Damage: %ld %ld %ld %d %d\n", (victim - g_entities), (inflictor - g_entities),
+		G_LogPrintf("Damage: %td %td %td %d %d\n", (victim - g_entities), (inflictor - g_entities),
 					(attacker - g_entities), take, mod);
 	}
 

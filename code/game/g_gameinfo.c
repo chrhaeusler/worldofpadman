@@ -84,7 +84,7 @@ static void G_LoadArenaFromFile(const char *filename) {
 		Com_Printf(S_COLOR_RED "file not found: %s\n", filename);
 		return;
 	} else if (len >= sizeof(buf)) {
-		Com_Printf(S_COLOR_RED "file too large: %s is %d, max allowed is %ld", filename, len, (sizeof(buf) - 1));
+		Com_Printf(S_COLOR_RED "file too large: %s is %d, max allowed is %zu", filename, len, (sizeof(buf) - 1));
 		trap_FS_FCloseFile(f);
 		return;
 	}

@@ -52,7 +52,7 @@ static void G_WriteClientSessionData(gclient_t *client) {
 		   client->sess.spectatorState, client->sess.spectatorClient, client->sess.wins, client->sess.losses,
 		   client->sess.teamLeader, client->sess.livesleft, client->sess.selectedlogo);
 
-	var = va("session%ld", client - level.clients);
+	var = va("session%td", client - level.clients);
 
 	trap_Cvar_Set(var, s);
 }
@@ -71,7 +71,7 @@ void G_ReadSessionData(gclient_t *client) {
 	int spectatorState = 0;
 	int sessionTeam = 0;
 
-	var = va("session%ld", client - level.clients);
+	var = va("session%td", client - level.clients);
 	trap_Cvar_VariableStringBuffer(var, s, sizeof(s));
 
 	sscanf(s, "%i %i %i %i %i %i %i %i %s",

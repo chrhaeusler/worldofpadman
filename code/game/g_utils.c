@@ -751,7 +751,7 @@ void SetAward(gclient_t *client, award_t award) {
 	client->ps.eFlags |= award;
 	client->rewardTime = (level.time + REWARD_SPRITE_TIME);
 
-	G_LogPrintf("Award: %ld %s\n", (client - level.clients), AwardName(award));
+	G_LogPrintf("Award: %td %s\n", (client - level.clients), AwardName(award));
 }
 
 // Removes any items owned by the player; e.g. Killerducks, Bambams, Boomies etc.

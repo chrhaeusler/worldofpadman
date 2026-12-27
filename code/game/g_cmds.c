@@ -900,7 +900,7 @@ static void G_SayTo(gentity_t *ent, gentity_t *other, int mode, int color, const
 		return;
 	}
 
-	trap_SendServerCommand((other - g_entities), va("say %d %ld \"%s%c%c%s\"", mode, (ent ? (ent - g_entities) : -1),
+	trap_SendServerCommand((other - g_entities), va("say %d %td \"%s%c%c%s\"", mode, (ent ? (ent - g_entities) : -1),
 													name, Q_COLOR_ESCAPE, color, message));
 }
 
@@ -956,7 +956,7 @@ void G_Say(gentity_t *ent, gentity_t *target, int mode, const char *chatText) {
 		break;
 
 	case SAY_TELL:
-		G_LogPrintf("Tell: %d %ld %s\n", cid, (target - g_entities), chatText);
+		G_LogPrintf("Tell: %d %td %s\n", cid, (target - g_entities), chatText);
 		if (target && (g_gametype.integer >= GT_TEAM) &&
 			(target->client->sess.sessionTeam == ent->client->sess.sessionTeam) && realEnt &&
 			Team_GetLocationMsg(ent, location, sizeof(location))) {
@@ -1300,7 +1300,7 @@ static void Cmd_CallVote_f(gentity_t *ent) {
 
 	trap_SendServerCommand(-1, va("print \"%s " S_COLOR_WHITE "called a vote: %s.\n\"", ent->client->pers.netname,
 								  level.voteDisplayString));
-	G_LogPrintf("Callvote: %ld %s\n", (ent - g_entities), level.voteString);
+	G_LogPrintf("Callvote: %td %s\n", (ent - g_entities), level.voteString);
 
 	// start the voting, the caller automatically votes yes
 	level.voteTime = level.time;
@@ -1707,7 +1707,7 @@ static void G_DropFlags(gentity_t *ent) {
 		ent->client->ps.powerups[j] = 0;
 
 		if (tmpGE)
-			G_LogPrintf("DropItem: %ld %s\n", (ent - g_entities), tmpGE->classname);
+			G_LogPrintf("DropItem: %td %s\n", (ent - g_entities), tmpGE->classname);
 	}
 }
 
@@ -1740,7 +1740,7 @@ static void G_DropCartridges(gentity_t *ent) {
 	ent->client->ps.generic1--;
 
 	if (tmpGE)
-		G_LogPrintf("DropItem: %ld %s\n", (ent - g_entities), tmpGE->classname);
+		G_LogPrintf("DropItem: %td %s\n", (ent - g_entities), tmpGE->classname);
 }
 
 /*
