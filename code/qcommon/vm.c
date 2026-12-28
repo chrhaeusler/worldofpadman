@@ -66,7 +66,7 @@ VM_Init
 ==============
 */
 void VM_Init(void) {
-#ifdef WIIU_NATIVE_CGAME
+#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__)
 	Cvar_Get("vm_cgame", "0", CVAR_ARCHIVE);
 	Cvar_Get("vm_game", "0", CVAR_ARCHIVE);
 	Cvar_Get("vm_ui", "0", CVAR_ARCHIVE);
@@ -538,7 +538,11 @@ vm_t *VM_Restart(vm_t *vm, qboolean unpure) {
 	vmHeader_t *header;
 
 	// DLL's can't be restarted in place
+#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__)
+	if (vm->dllHandle || (unpure && (!Cvar_VariableString("fs_game")[0] || !Q_stricmp(Cvar_VariableString("fs_game"), BASEGAME)))) {
+#else
 	if (vm->dllHandle) {
+#endif
 		char name[MAX_QPATH];
 		intptr_t (*systemCall)(intptr_t * parms);
 
@@ -611,7 +615,7 @@ vm_t *VM_Create(const char *module, intptr_t (*systemCalls)(intptr_t *), vmInter
 
 	do {
 #if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__)
-		if (interpret == VMI_NATIVE && !Q_stricmp(module, "qagame")) {
+	if (interpret == VMI_NATIVE && (!Cvar_VariableString("fs_game")[0] || !Q_stricmp(Cvar_VariableString("fs_game"), BASEGAME)) && !Q_stricmp(module, "qagame")) {
 			Q_strncpyz(filename, module, sizeof(filename));
 			retval = VMI_NATIVE;
 		} else

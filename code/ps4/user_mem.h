@@ -42,6 +42,10 @@ int         sceLibcMspaceMallocStatsFast(OrbisMspace, OrbisMallocManagedSize *);
 #ifndef _ORBIS_LIBKERNEL_H_
 int sceKernelReserveVirtualRange(void **, size_t, int, size_t);
 int sceKernelMapNamedSystemFlexibleMemory(void **, size_t, int, int, const char *);
+size_t sceKernelGetDirectMemorySize(void);
+int sceKernelAllocateDirectMemory(off_t, off_t, size_t, size_t, int, off_t *);
+int sceKernelMapNamedDirectMemory(void **, size_t, int, int, off_t, size_t, const char *);
+int sceKernelReleaseDirectMemory(off_t, size_t);
 int sceKernelReleaseFlexibleMemory(void *, size_t);
 int sceKernelMunmap(void *, size_t);
 #endif

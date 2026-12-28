@@ -853,9 +853,11 @@ static void CG_SetDeferredClientInfo(int clientNum, clientInfo_t *ci) {
 			if (Q_stricmp(ci->skinName, match->skinName) || (cgs.gametype >= GT_TEAM && ci->team != match->team)) {
 				continue;
 			}
+#ifndef __WIIU__
 			if (Q_stricmp(ci->modelName, match->modelName)) {
 				continue;
 			}
+#endif
 
 			ci->deferred = qtrue;
 			CG_CopyClientInfoModel(match, ci);
@@ -1114,7 +1116,11 @@ void CG_LoadDeferredPlayers(void) {
 				continue;
 			}
 			CG_LoadClientInfo(i, ci);
+#ifdef __WIIU__
+			break;
+#else
 			//			break;
+#endif
 		}
 	}
 }

@@ -3659,6 +3659,7 @@ static void CG_DrawZoom(void) {
 			// user screen and the reference screen with black rectangles
 			float xGap = (float)(cgs.glconfig.vidWidth - SCREEN_WIDTH) * 0.5f;
 			float yGap = (float)(cgs.glconfig.vidHeight - SCREEN_HEIGHT) * 0.5f;
+			CG_SetScreenPlacement(PLACE_CENTER, PLACE_CENTER);
 			CG_FillRect(-xGap, 0, xGap, SCREEN_HEIGHT, colorBlack); //left gap
 			CG_FillRect(SCREEN_WIDTH, 0, xGap, SCREEN_HEIGHT, colorBlack); // right gap
 			CG_FillRect(0, -yGap, SCREEN_WIDTH, yGap, colorBlack); //upper gap

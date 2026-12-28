@@ -1251,7 +1251,7 @@ static void WiiU_SdPackAppend(const char *n, const byte *rgba, int w, int h) {
 	if (zb && compress2(zb, &zl, (const Bytef *)p16, (uLong)rawSz, 1) == Z_OK && (size_t)zl < rawSz) { op = zb; outSz = (size_t)zl; meta[3] = (int)zl; }
 	else { op = p16; outSz = rawSz; meta[3] = 0; }
 	memset(nm, 0, sizeof(nm)); Q_strncpyz(nm, n, MAX_QPATH); meta[0] = w; meta[1] = h; meta[2] = hasA ? 2 : 1;
-	fwrite(nm, 1, MAX_QPATH, s_sdFile); fwrite(meta, sizeof(int), 4, s_sdFile); pos = ftell(s_sdFile); fwrite(op, 1, outSz, s_sdFile); fflush(s_sdFile);
+	{ long startPos = ftell(s_sdFile); int ok = (fwrite(nm, 1, MAX_QPATH, s_sdFile) == MAX_QPATH && fwrite(meta, sizeof(int), 4, s_sdFile) == 4); pos = ftell(s_sdFile); ok = ok && (fwrite(op, 1, outSz, s_sdFile) == outSz); fflush(s_sdFile); if (!ok) { if (startPos >= 0) fseek(s_sdFile, startPos, SEEK_SET); if (zb) free(zb); free(p16); return; } }
 	if (zb) free(zb); free(p16);
 	e = (wiiu_sd_idx_t *)malloc(sizeof(*e));
 	if (e) { Q_strncpyz(e->name, nm, MAX_QPATH); e->width = w; e->height = h; e->fmt = meta[2]; e->compSz = meta[3]; e->dataOffset = pos; e->next = s_sdIdx[i]; s_sdIdx[i] = e; }
@@ -1266,6 +1266,20 @@ image_t *R_FindImageFile(const char *name, imgType_t type, imgFlags_t flags) {
 
 	if (!name) {
 		return NULL;
+	}
+
+	{
+		const unsigned char *p = (const unsigned char *)name;
+		int len = 0;
+		while (p[len]) {
+			if (p[len] < 32 || p[len] >= 127 || p[len] == ':') {
+				return NULL;
+			}
+			len++;
+		}
+		if (len < 2 || !Q_stricmp(name, "noshader")) {
+			return NULL;
+		}
 	}
 
 	hash = generateHashValue(name);

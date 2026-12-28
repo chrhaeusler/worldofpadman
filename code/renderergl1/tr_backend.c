@@ -918,6 +918,17 @@ static const void *RB_StretchPic(const void *data) {
 		RB_SetGL2D();
 	}
 
+	float drawX = cmd->x;
+	float drawW = cmd->w;
+#if defined(WIIU_GX2BE)
+	if (cmd->x < -10.0f && cmd->x + cmd->w <= 1.0f && cmd->y <= 1.0f && cmd->h >= (float)glConfig.vidHeight - 1.0f &&
+	    backEnd.color2D[0] == 0 && backEnd.color2D[1] == 0 && backEnd.color2D[2] == 0) {
+		drawX = 0.0f;
+		drawW = ((float)glConfig.vidWidth - (float)glConfig.vidHeight * (4.0f / 3.0f)) * 0.5f;
+		if (drawW < 0.0f) drawW = 0.0f;
+	}
+#endif
+
 	shader = cmd->shader;
 	if (shader != tess.shader) {
 		if (tess.numIndexes) {
@@ -944,28 +955,28 @@ static const void *RB_StretchPic(const void *data) {
 	*(int *)tess.vertexColors[numVerts] = *(int *)tess.vertexColors[numVerts + 1] =
 		*(int *)tess.vertexColors[numVerts + 2] = *(int *)tess.vertexColors[numVerts + 3] = *(int *)backEnd.color2D;
 
-	tess.xyz[numVerts][0] = cmd->x;
+	tess.xyz[numVerts][0] = drawX;
 	tess.xyz[numVerts][1] = cmd->y;
 	tess.xyz[numVerts][2] = 0;
 
 	tess.texCoords[numVerts][0][0] = cmd->s1;
 	tess.texCoords[numVerts][0][1] = cmd->t1;
 
-	tess.xyz[numVerts + 1][0] = cmd->x + cmd->w;
+	tess.xyz[numVerts + 1][0] = drawX + drawW;
 	tess.xyz[numVerts + 1][1] = cmd->y;
 	tess.xyz[numVerts + 1][2] = 0;
 
 	tess.texCoords[numVerts + 1][0][0] = cmd->s2;
 	tess.texCoords[numVerts + 1][0][1] = cmd->t1;
 
-	tess.xyz[numVerts + 2][0] = cmd->x + cmd->w;
+	tess.xyz[numVerts + 2][0] = drawX + drawW;
 	tess.xyz[numVerts + 2][1] = cmd->y + cmd->h;
 	tess.xyz[numVerts + 2][2] = 0;
 
 	tess.texCoords[numVerts + 2][0][0] = cmd->s2;
 	tess.texCoords[numVerts + 2][0][1] = cmd->t2;
 
-	tess.xyz[numVerts + 3][0] = cmd->x;
+	tess.xyz[numVerts + 3][0] = drawX;
 	tess.xyz[numVerts + 3][1] = cmd->y + cmd->h;
 	tess.xyz[numVerts + 3][2] = 0;
 

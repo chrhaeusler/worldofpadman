@@ -24,7 +24,7 @@ GNU General Public License for more details.
 #include "../qcommon/q_shared.h"
 #include "../client/snd_local.h"
 
-#include "platform.h"
+#include "ps_platform.h"
 
 // The console's output is 48 kHz stereo 16-bit (s_khz 48, set at launch); its
 // thread asks for 256 frames at a time and plays them out of the mixer's ring.
@@ -128,6 +128,7 @@ void SNDDMA_BeginPainting( void )
 	pthread_mutex_lock( &snd_lock );
 }
 
+void SNDDMA_MasterGain( float val );
 void SNDDMA_MasterGain( float val ) { (void)val; }
 void SNDDMA_SoundInfo( void ) { Com_Printf( "PS5 AudioOut: %d Hz, %d ch\n", dma.speed, dma.channels ); }
 

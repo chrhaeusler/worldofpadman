@@ -3,7 +3,7 @@ extern void CL_AssistToast( const char *msg );
 #include <string.h>
 #include "../client/client.h"
 #include "../input/con_osk.h"
-#include "platform.h"
+#include "ps_platform.h"
 
 #define PAD_L2              0x0100u
 #define PAD_R2              0x0200u
@@ -599,8 +599,7 @@ void IN_Frame( void )
 	}
 
 	catcher = Key_GetCatcher();
-	in_menu = ( ( catcher & ( KEYCATCH_UI | KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) != 0 )
-		|| ( clc.state != CA_ACTIVE );
+	in_menu = ( ( catcher & ( KEYCATCH_UI | KEYCATCH_CGAME | KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) != 0 );
 
 	if ( in_menu && ( triggered & ( PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT ) ) )
 		menu_cursor_active = qfalse;
@@ -619,6 +618,8 @@ void IN_Frame( void )
 		cursor_accum_x = 0.0f;
 		cursor_accum_y = 0.0f;
 		menu_cursor_active = qfalse;
+		if ( in_menu )
+			Com_QueueEvent( 0, SE_MOUSE, 0, 0, 0, NULL );
 		prev_in_menu = in_menu;
 	}
 

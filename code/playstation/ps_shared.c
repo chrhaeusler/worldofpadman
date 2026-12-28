@@ -93,29 +93,35 @@ Sys_RandomBytes
 */
 qboolean Sys_RandomBytes( byte *string, int len )
 {
+	if ( !string || len <= 0 )
+		return qfalse;
 #if defined(__PS4__) || defined(__ORBIS__)
-	struct timeval tv;
-	gettimeofday(&tv, NULL);
-	uint32_t s = (uint32_t)(tv.tv_sec ^ tv.tv_usec ^ (uintptr_t)string);
-	for (int i = 0; i < len; i++) { s = s * 1664525u + 1013904223u; string[i] = (byte)(s >> 16); }
-	return qtrue;
-#else
-	FILE *fp;
-
-	fp = fopen( "/dev/urandom", "r" );
-	if( !fp )
-		return qfalse;
-
-	setvbuf( fp, NULL, _IONBF, 0 ); // don't buffer reads from /dev/urandom
-
-	if ( fread( string, sizeof( byte ), len, fp ) != len ) {
-		fclose( fp );
-		return qfalse;
+	{
+		extern int sceKernelDlsym(int handle, const char *symbol, void **addrp);
+		static int (*p_rng)(void *, size_t);
+		static int resolved;
+		if (!resolved) {
+			resolved = 1;
+			sceKernelDlsym(0x2001, "sceKernelGetRandomNumber", (void **)&p_rng);
+		}
+		if (p_rng && p_rng(string, (size_t)len) == 0)
+			return qtrue;
 	}
-
-	fclose( fp );
-	return qtrue;
+	{
+		struct timeval tv;
+		uint32_t s;
+		int i;
+		gettimeofday(&tv, NULL);
+		s = (uint32_t)(tv.tv_sec ^ (tv.tv_usec << 11) ^ (uintptr_t)string);
+		for (i = 0; i < len; i++) {
+			s = s * 1664525u + 1013904223u;
+			string[i] = (byte)(s >> 16);
+		}
+	}
+#else
+	arc4random_buf( string, (size_t)len );
 #endif
+	return qtrue;
 }
 
 

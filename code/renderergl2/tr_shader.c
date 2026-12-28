@@ -2131,11 +2131,6 @@ static int CollapseStagesToGLSL(void) {
 				vertexlit = qtrue;
 			}
 
-#ifdef __PS4__
-			if (lightmap && lightmap->bundle[0].tcGen != TCGEN_LIGHTMAP && lightmap->bundle[0].tcGen != TCGEN_BAD) {
-				lightmap = NULL;
-			}
-#endif
 			CollapseStagesToLightall(diffuse, normal, specular, lightmap, diffuselit, vertexlit, parallax, tcgen);
 		}
 

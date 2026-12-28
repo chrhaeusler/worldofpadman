@@ -1165,15 +1165,26 @@ static void RB_IterateStagesGeneric(const shaderCommands_t *input) {
 		GLSL_BindProgram(sp);
 
 #ifdef __PS4__
-		{
-			float mvp[16];
-			Com_Memcpy(mvp, glState.modelviewProjection, sizeof(mvp));
+		if (!backEnd.projection2D) {
+			float eps = 0.0f;
 			if (input->shader->polygonOffset) {
-				mvp[14] -= 0.08f;
-			} else if ((stage > 0) && !(pStage->stateBits & GLS_DEPTHMASK_TRUE)) {
-				mvp[14] -= 0.015f;
+				eps = 0.0005f;
+			} else if ((stage > 0) && !(pStage->stateBits & (GLS_DEPTHMASK_TRUE | GLS_DEPTHFUNC_EQUAL))) {
+				eps = 0.00002f;
 			}
-			GLSL_SetUniformMat4(sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, mvp);
+			if (eps != 0.0f) {
+				float mvp[16];
+				int col;
+				Com_Memcpy(mvp, glState.modelviewProjection, sizeof(mvp));
+				for (col = 0; col < 4; col++) {
+					mvp[col * 4 + 2] -= eps * mvp[col * 4 + 3];
+				}
+				GLSL_SetUniformMat4(sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, mvp);
+			} else {
+				GLSL_SetUniformMat4(sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection);
+			}
+		} else {
+			GLSL_SetUniformMat4(sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection);
 		}
 #else
 		GLSL_SetUniformMat4(sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection);

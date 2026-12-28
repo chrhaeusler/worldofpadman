@@ -129,6 +129,7 @@ typedef struct {
 } SkinData_t;
 
 typedef struct {
+	char modeldir[MAX_UIMODELS][32];
 	qhandle_t modelicons[MAX_UIMODELS];
 	qhandle_t modeliconsB[MAX_UIMODELS];
 	int nummodel;
@@ -218,6 +219,12 @@ UI_PlayerSettings_SwitchModel
 */
 static void UI_PlayerSettings_SwitchModel(const char *model) {
 	vec3_t viewangles;
+#ifdef __PS4__
+	if (trap_Cvar_VariableValue("cl_paused")) {
+		Q_strncpyz(s_playersettings.playerModel, model, sizeof(s_playersettings.playerModel));
+		return;
+	}
+#endif
 	UI_PlayerInfo_SetModel(&s_playersettings.playerinfo, model);
 	Q_strncpyz(s_playersettings.playerModel, model, sizeof(s_playersettings.playerModel));
 	viewangles[YAW] = 180 + 10;
@@ -236,6 +243,10 @@ UI_PlayerSettings_DrawPlayer
 static void UI_PlayerSettings_DrawPlayer(void *self) {
 	menubitmap_s *b;
 	char buf[MAX_QPATH];
+#ifdef __PS4__
+	if (trap_Cvar_VariableValue("cl_paused"))
+		return;
+#endif
 
 	trap_Cvar_VariableStringBuffer("model", buf, sizeof(buf));
 	if (strcmp(buf, s_playersettings.playerModel) != 0) {
@@ -509,6 +520,7 @@ static void UI_PlayerSettings_BuildList(void) {
 
 		// Find the model icon for the menu. If there is none, take the default model icon instead.
 		// This will help supporting custom player models with missing or incorrect model icons.
+#ifndef __PS4__
 		ps_playericons.modelicons[ps_playericons.nummodel] =
 				trap_R_RegisterShaderNoMip(va("models/wop_players/%s/menu_icon", dirptr));
 		ps_playericons.modeliconsB[ps_playericons.nummodel] =
@@ -521,6 +533,7 @@ static void UI_PlayerSettings_BuildList(void) {
 			ps_playericons.modeliconsB[ps_playericons.nummodel] =
 				trap_R_RegisterShaderNoMip("menu/art/miconb");
 		}
+#endif
 
 		// iterate all skin files in directory
 		numfiles =
@@ -534,14 +547,19 @@ static void UI_PlayerSettings_BuildList(void) {
 
 			// look for icon_????
 			if (!Q_stricmpn(skinname, "icon_", 5)) {
+#ifndef __PS4__
 				ps_playericons.modelskins[tmpskinnum].icon =
 					trap_R_RegisterShaderNoMip(va("models/wop_players/%s/%s", dirptr, skinname));
+#else
+				ps_playericons.modelskins[tmpskinnum].icon = 0;
+#endif
 				Com_sprintf(ps_playericons.modelskins[tmpskinnum].name, MAX_MODELSKINNAME_STR, "%s/%s", dirptr,
 							(char *)(&skinname[5]));
 
 				tmpskinnum++;
 			}
 		}
+		Q_strncpyz(ps_playericons.modeldir[ps_playericons.nummodel], dirptr, sizeof(ps_playericons.modeldir[0]));
 		ps_playericons.lastskinicon[ps_playericons.nummodel] = tmpskinnum - 1;
 		ps_playericons.nummodel++;
 	}
@@ -587,8 +605,20 @@ static void UI_PlayerSettings_Draw(void) {
 	}
 
 	for (i = 0; i < MODELSPERPAGE; i++) {
-		s_playersettings.model_icons[i].shader = ps_playericons.modelicons[i + s_playersettings.firstmodel];
-		s_playersettings.model_icons[i].focusshader = ps_playericons.modeliconsB[i + s_playersettings.firstmodel];
+		const int mIdx = i + s_playersettings.firstmodel;
+#ifdef __PS4__
+		if (mIdx < ps_playericons.nummodel && !ps_playericons.modelicons[mIdx]) {
+			const char *dirBuf = ps_playericons.modeldir[mIdx];
+			ps_playericons.modelicons[mIdx] = trap_R_RegisterShaderNoMip(va("models/wop_players/%s/menu_icon", dirBuf));
+			ps_playericons.modeliconsB[mIdx] = trap_R_RegisterShaderNoMip(va("models/wop_players/%s/menu_iconb", dirBuf));
+			if (!ps_playericons.modelicons[mIdx])
+				ps_playericons.modelicons[mIdx] = trap_R_RegisterShaderNoMip("menu/art/micon");
+			if (!ps_playericons.modeliconsB[mIdx])
+				ps_playericons.modeliconsB[mIdx] = trap_R_RegisterShaderNoMip("menu/art/miconb");
+		}
+#endif
+		s_playersettings.model_icons[i].shader = ps_playericons.modelicons[mIdx];
+		s_playersettings.model_icons[i].focusshader = ps_playericons.modeliconsB[mIdx];
 	}
 
 	for (i = 0; i < SKINSPERPAGE; i++) {
@@ -597,6 +627,17 @@ static void UI_PlayerSettings_Draw(void) {
 		if (currentSkinIndex > s_playersettings.chosenskins[1]) {
 			s_playersettings.skin_icons[i].generic.flags |= (QMF_HIDDEN | QMF_INACTIVE);
 		} else {
+#ifdef __PS4__
+			if (!ps_playericons.modelskins[currentSkinIndex].icon) {
+				char skinPath[MAX_QPATH];
+				const char *slash = strchr(ps_playericons.modelskins[currentSkinIndex].name, '/');
+				if (slash) {
+					int dlen = (int)(slash - ps_playericons.modelskins[currentSkinIndex].name);
+					Com_sprintf(skinPath, sizeof(skinPath), "models/wop_players/%.*s/icon_%s", dlen, ps_playericons.modelskins[currentSkinIndex].name, slash + 1);
+					ps_playericons.modelskins[currentSkinIndex].icon = trap_R_RegisterShaderNoMip(skinPath);
+				}
+			}
+#endif
 			s_playersettings.skin_icons[i].shader = ps_playericons.modelskins[currentSkinIndex].icon;
 			s_playersettings.skin_icons[i].generic.flags &= ~(QMF_HIDDEN | QMF_INACTIVE);
 		}

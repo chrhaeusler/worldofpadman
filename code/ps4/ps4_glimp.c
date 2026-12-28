@@ -128,8 +128,8 @@ void GLimp_Init(qboolean fixedFunction)
 			                 | ORBIS_PGL_FLAGS_USE_FLEXIBLE_MEMORY
 			                 | 0x60;
 			pgl_config.processOrder = 1;
-			pgl_config.systemSharedMemorySize = 250ULL*1024*1024;
-			pgl_config.videoSharedMemorySize  = 512ULL*1024*1024;
+			pgl_config.systemSharedMemorySize = 32ULL*1024*1024;
+			pgl_config.videoSharedMemorySize  = 64ULL*1024*1024;
 			pgl_config.maxMappedFlexibleMemory = 256ULL*1024*1024;
 			pgl_config.drawCommandBufferSize = 1*1024*1024;
 			pgl_config.lcueResourceBufferSize = 1*1024*1024;

@@ -123,17 +123,26 @@ static GX2Texture *s_whiteTex;    /* 8x8 white — unbound-sampler safety */
 
 /* ---- per-frame staging rings, reset on frame open; overflow stalls with GX2DrawDone. ---- */
 
-#define GX2BE_RING_VERTS    (256 * 1024)                 /* 8 MB of gx2vert_t */
-#define GX2BE_RING_INDEXES  (768 * 1024)                 /* 3 MB of u32 */
-#define GX2BE_MAX_DRAWS     8192                         /* uniform rows/frame */
+#define GX2BE_NUM_RINGS     2
+#define GX2BE_RING_VERTS    (128 * 1024)                 /* 4 MB per ring */
+#define GX2BE_RING_INDEXES  (384 * 1024)                 /* 1.5 MB per ring */
+#define GX2BE_MAX_DRAWS     4096                         /* uniform rows per ring */
 
-static gx2vert_t *s_ringVerts;    /* memalign(256) */
-static uint32_t  *s_ringIndexes;  /* memalign(256) */
+static gx2vert_t *s_ringVertsBuf[GX2BE_NUM_RINGS];
+static uint32_t  *s_ringIndexesBuf[GX2BE_NUM_RINGS];
+static uint32_t (*s_vsRowsBuf[GX2BE_NUM_RINGS])[64];
+static uint32_t (*s_psRowsBuf[GX2BE_NUM_RINGS])[64];
+static OSTime     s_ringTs[GX2BE_NUM_RINGS];
+static qboolean   s_ringBusy[GX2BE_NUM_RINGS];
+static int        s_ringSlot;
+
+static gx2vert_t *s_ringVerts;    /* active ring */
+static uint32_t  *s_ringIndexes;  /* active ring */
 static uint32_t   s_ringVertPos;
 static uint32_t   s_ringIndexPos;
 
 /* One 256-byte row per draw for VS(mvp)/PS(mode) blocks — hw GX2 UBO base rule. */
-static uint32_t (*s_vsRows)[64];  /* memalign(256), GX2BE_MAX_DRAWS rows */
+static uint32_t (*s_vsRows)[64];  /* active ring */
 static uint32_t (*s_psRows)[64];
 static uint32_t   s_drawIndex;
 static qboolean   s_ringWarned;
@@ -258,7 +267,8 @@ static void GX2BE_UpdateGammaBlock(void)
 	              s_gammaBlock, sizeof(s_gammaBlock));
 }
 
-typedef struct { qboolean active; uint32_t v0, vc, i0, ic; unsigned long bits; int cull, poly, t0, t1; qboolean mir; uint32_t mvpGen; float mode[4]; } gx2batch_t;
+typedef struct { qboolean active, worldSpace; uint32_t v0, vc, i0, ic; unsigned long bits; int cull, poly, t0, t1; qboolean mir; uint32_t mvpGen; float mode[4]; float mv[16]; } gx2batch_t;
+static void GX2BE_XformVerts(gx2vert_t *v, uint32_t n, const float *m) { uint32_t i; for (i = 0; i < n; i++) { float x = v[i].x, y = v[i].y, z = v[i].z; v[i].x = m[0]*x + m[4]*y + m[8]*z + m[12]; v[i].y = m[1]*x + m[5]*y + m[9]*z + m[13]; v[i].z = m[2]*x + m[6]*y + m[10]*z + m[14]; } }
 static gx2batch_t s_bat;
 static void GX2BE_FlushBatch(void) {
 	if (!s_bat.active || !s_bat.ic) { s_bat.active = qfalse; return; }
@@ -286,7 +296,15 @@ static void GX2BE_EnsureFrame(void)
 	} else
 #endif
 	WHBGfxBeginRender();      /* waits previous flip */
-	GX2BE_WaitGpu();          /* rings/uniform rows are reused below */
+	s_ringSlot = (s_ringSlot + 1) % GX2BE_NUM_RINGS;
+	if (s_ringBusy[s_ringSlot]) {
+		GX2WaitTimeStamp(s_ringTs[s_ringSlot]);
+		s_ringBusy[s_ringSlot] = qfalse;
+	}
+	s_ringVerts = s_ringVertsBuf[s_ringSlot];
+	s_ringIndexes = s_ringIndexesBuf[s_ringSlot];
+	s_vsRows = s_vsRowsBuf[s_ringSlot];
+	s_psRows = s_psRowsBuf[s_ringSlot];
 	WHBGfxBeginRenderTV();    /* binds TV context + targets */
 
 	s_ringVertPos = 0;
@@ -528,9 +546,10 @@ void GX2BE_GL_TexEnv(int unit, int env)
 
 void GX2BE_BindTexnum(int tmu, int texnum)
 {
-	if (tmu >= 0 && tmu < 2)
+	if (tmu >= 0 && tmu < 2) {
 		gx2beState.boundtex[tmu] = texnum;
 		gx2beState.tex2DEnabled[tmu] = (texnum > 0);
+	}
 }
 
 void GX2BE_SetVertexPtr(const void *p, int stride)
@@ -784,13 +803,6 @@ static void GX2BE_EmitDraw(const gx2vert_t *stagedVerts, uint32_t numVerts,
 	}
 }
 
-typedef struct {
-	gx2vert_t *dst;
-	const byte *pos, *clr, *st0, *st1;
-	size_t pStride, t0Stride, t1Stride, cStride;
-	uint32_t numVerts;
-} gx2be_vcopy_job_t;
-
 static void GX2BE_CopyVertsRange(gx2vert_t *dst, const byte *pos, const byte *clr, const byte *st0, const byte *st1, size_t pStride, size_t t0Stride, size_t t1Stride, size_t cStride, uint32_t v0, uint32_t v1)
 {
 	uint32_t v;
@@ -829,20 +841,6 @@ static void GX2BE_CopyVertsRange(gx2vert_t *dst, const byte *pos, const byte *cl
 	}
 }
 
-static void GX2BE_CopyVertsJob(int workerIndex, int workerCount, void *userData)
-{
-	const gx2be_vcopy_job_t *j = (const gx2be_vcopy_job_t *)userData;
-	uint32_t n = j->numVerts;
-	uint32_t v0 = (uint32_t)(((uint64_t)n * (uint32_t)workerIndex) / (uint32_t)workerCount);
-	uint32_t v1 = (uint32_t)(((uint64_t)n * (uint32_t)(workerIndex + 1)) / (uint32_t)workerCount);
-	GX2BE_CopyVertsRange(j->dst, j->pos, j->clr, j->st0, j->st1, j->pStride, j->t0Stride, j->t1Stride, j->cStride, v0, v1);
-	if (v1 > v0) {
-		uintptr_t a = (uintptr_t)&j->dst[v0] & ~(uintptr_t)31u;
-		uintptr_t b = ((uintptr_t)&j->dst[v1] + 31u) & ~(uintptr_t)31u;
-		DCStoreRange((void *)a, (uint32_t)(b - a));
-	}
-}
-
 
 void GX2BE_DrawTess(int numIndexes, const unsigned int *indexes)
 {
@@ -864,8 +862,26 @@ void GX2BE_DrawTess(int numIndexes, const unsigned int *indexes)
 	int k0 = gx2beState.boundtex[0], k1 = gx2beState.tex2DEnabled[1] ? gx2beState.boundtex[1] : GX2BE_TEXKEY_FALLBACK;
 	float md[4] = { gx2beState.tex2DEnabled[0] ? 1.f : 0.f, gx2beState.tex2DEnabled[1] ? 1.f : 0.f, (gx2beState.texenv[1] == GL_ADD) ? 1.f : 0.f, 0.f };
 	switch (gx2beState.stateBits & GLS_ATEST_BITS) { case GLS_ATEST_GT_0: md[3]=1.f; break; case GLS_ATEST_LT_80: md[3]=2.f; break; case GLS_ATEST_GE_80: md[3]=3.f; break; }
-	qboolean mrg = s_bat.active && s_bat.bits==gx2beState.stateBits && s_bat.cull==gx2beState.faceCulling && s_bat.poly==gx2beState.polyOffsetOn && s_bat.mir==backEnd.viewParms.isMirror && s_bat.t0==k0 && s_bat.t1==k1 && (s_ringVertPos+numVerts<=GX2BE_RING_VERTS) && (s_ringIndexPos+(uint32_t)numIndexes<=GX2BE_RING_INDEXES) && s_bat.mvpGen==s_mvpGen && !memcmp(s_bat.mode,md,sizeof(md));
+	qboolean stateSame = s_bat.active && s_bat.bits==gx2beState.stateBits && s_bat.cull==gx2beState.faceCulling && s_bat.poly==gx2beState.polyOffsetOn && s_bat.mir==backEnd.viewParms.isMirror && s_bat.t0==k0 && s_bat.t1==k1 && (s_ringVertPos+numVerts<=GX2BE_RING_VERTS) && (s_ringIndexPos+(uint32_t)numIndexes<=GX2BE_RING_INDEXES) && !memcmp(s_bat.mode,md,sizeof(md));
+	qboolean mvpSame = stateSame && (s_bat.mvpGen==s_mvpGen);
+	qboolean mvpCanMerge = stateSame && !mvpSame && (s_bat.worldSpace || s_bat.vc <= 512) && numVerts <= 512;
+	qboolean mrg = mvpSame || mvpCanMerge;
 	uint32_t baseV = mrg ? s_bat.vc : 0;
+	if (mvpCanMerge) {
+		if (!s_bat.worldSpace) {
+			uint32_t *row; int i;
+			GX2BE_XformVerts(&s_ringVerts[s_bat.v0], s_bat.vc, s_bat.mv);
+			if (s_drawIndex >= GX2BE_MAX_DRAWS) { GX2BE_FlushBatch(); mrg = qfalse; baseV = 0; }
+			else {
+				row = s_vsRows[s_drawIndex++];
+				for (i = 0; i < 16; i++) row[i] = GX2R_SwapF32(gx2beState.projMtx[i]);
+				GX2Invalidate(GX2_INVALIDATE_MODE_CPU | GX2_INVALIDATE_MODE_UNIFORM_BLOCK, row, 64 * sizeof(uint32_t));
+				GX2SetVertexUniformBlock(s_vsBlockLoc, 16 * sizeof(uint32_t), row);
+				s_lastVsRowBound = row; s_curVsRow = NULL; s_mvpDirty = qtrue;
+				s_bat.worldSpace = qtrue;
+			}
+		}
+	}
 	if (!mrg) {
 		GX2BE_FlushBatch();
 		dst = GX2BE_AllocVerts(numVerts);
@@ -875,7 +891,7 @@ void GX2BE_DrawTess(int numIndexes, const unsigned int *indexes)
 		GX2BE_ApplyRenderState(); GX2BE_ApplyUniforms();
 		if (k0 != s_lastTexKey[0]) { GX2BE_BindTextureUnit(0, s_baseSamplerLoc); s_lastTexKey[0] = k0; }
 		if (k1 != s_lastTexKey[1]) { if (gx2beState.tex2DEnabled[1]) GX2BE_BindTextureUnit(1, s_lmSamplerLoc); else { GX2SetPixelTexture(s_whiteTex, s_lmSamplerLoc); GX2SetPixelSampler(&s_samplers[0][0], s_lmSamplerLoc); } s_lastTexKey[1] = k1; }
-		s_bat.active=qtrue; s_bat.v0=s_ringVertPos; s_bat.vc=0; s_bat.i0=s_ringIndexPos; s_bat.ic=0; s_bat.bits=gx2beState.stateBits; s_bat.cull=gx2beState.faceCulling; s_bat.poly=gx2beState.polyOffsetOn; s_bat.mir=backEnd.viewParms.isMirror; s_bat.t0=k0; s_bat.t1=k1; s_bat.mvpGen=s_mvpGen; memcpy(s_bat.mode,md,sizeof(md));
+		s_bat.active=qtrue; s_bat.worldSpace=qfalse; s_bat.v0=s_ringVertPos; s_bat.vc=0; s_bat.i0=s_ringIndexPos; s_bat.ic=0; s_bat.bits=gx2beState.stateBits; s_bat.cull=gx2beState.faceCulling; s_bat.poly=gx2beState.polyOffsetOn; s_bat.mir=backEnd.viewParms.isMirror; s_bat.t0=k0; s_bat.t1=k1; s_bat.mvpGen=s_mvpGen; memcpy(s_bat.mode,md,sizeof(md)); memcpy(s_bat.mv,gx2beState.mvMtx,sizeof(s_bat.mv));
 	} else { dst = &s_ringVerts[s_ringVertPos]; }
 	dstIdx = &s_ringIndexes[s_ringIndexPos];
 
@@ -891,6 +907,7 @@ void GX2BE_DrawTess(int numIndexes, const unsigned int *indexes)
 		size_t cStride = (size_t)gx2beState.clrStride;
 		(void)v;
 		GX2BE_CopyVertsRange(dst, pos, clr, st0, st1, pStride, t0Stride, t1Stride, cStride, 0, numVerts);
+		if (s_bat.worldSpace) GX2BE_XformVerts(dst, numVerts, gx2beState.mvMtx);
 	}
 
 	if (!baseV) memcpy(dstIdx, indexes, (size_t)numIndexes * sizeof(uint32_t));
@@ -994,6 +1011,7 @@ void GX2BE_DeleteTexnum(int texnum)
 	if (texnum <= 0 || texnum > GX2BE_MAX_TEXTURES)
 		return;
 	if (s_textures[texnum].tex) {
+		GX2BE_FlushBatch();
 		GX2BE_WaitGpu();
 		GX2Image_FreeTexture(s_textures[texnum].tex);
 		s_textures[texnum].tex = NULL;
@@ -1027,6 +1045,7 @@ void GX2BE_Upload32(unsigned *data, int width, int height,
 
 	if (s_textures[texnum].tex) {
 		/* Re-upload into an existing slot (vid_restart, cinematic resize). */
+		GX2BE_FlushBatch();
 		GX2BE_WaitGpu();
 		GX2Image_FreeTexture(s_textures[texnum].tex);
 		s_textures[texnum].tex = NULL;
@@ -1056,6 +1075,7 @@ void GX2BE_TexSubImage2D(int texnum, int fullW, int fullH, const byte *data)
 	if ((uint32_t)fullW > tex->surface.width || (uint32_t)fullH > tex->surface.height)
 		return;
 
+	GX2BE_FlushBatch();
 	GX2BE_WaitGpu();   /* cinematic frames overwrite a texture the last frame may still sample */
 	for (y = 0; y < fullH; y++) {
 		memcpy((byte *)tex->surface.image + (size_t)y * tex->surface.pitch * 4,
@@ -1182,13 +1202,23 @@ static qboolean GX2BE_InitPipeline(void)
 	/* Without this, near-plane-straddling triangles rasterize as full-screen wedges (view weapon). */
 	GX2SetRasterizerClipControl(TRUE, TRUE);
 
-	/* Staging rings */
-	s_ringVerts = memalign(256, sizeof(gx2vert_t) * GX2BE_RING_VERTS);
-	s_ringIndexes = memalign(256, sizeof(uint32_t) * GX2BE_RING_INDEXES);
-	s_vsRows = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
-	s_psRows = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
+	/* Double-buffered staging rings */
+	for (i = 0; i < GX2BE_NUM_RINGS; i++) {
+		s_ringVertsBuf[i] = memalign(256, sizeof(gx2vert_t) * GX2BE_RING_VERTS);
+		s_ringIndexesBuf[i] = memalign(256, sizeof(uint32_t) * GX2BE_RING_INDEXES);
+		s_vsRowsBuf[i] = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
+		s_psRowsBuf[i] = memalign(256, sizeof(uint32_t) * 64 * GX2BE_MAX_DRAWS);
+		if (!s_ringVertsBuf[i] || !s_ringIndexesBuf[i] || !s_vsRowsBuf[i] || !s_psRowsBuf[i]) {
+			ri.Printf(PRINT_ALL, "^1GX2BE: staging ring %u allocation FAILED\n", i);
+			return qfalse;
+		}
+	}
+	s_ringVerts = s_ringVertsBuf[0];
+	s_ringIndexes = s_ringIndexesBuf[0];
+	s_vsRows = s_vsRowsBuf[0];
+	s_psRows = s_psRowsBuf[0];
 	s_drcQuad = memalign(256, sizeof(gx2vert_t) * 4);
-	if (!s_ringVerts || !s_ringIndexes || !s_vsRows || !s_psRows || !s_drcQuad) {
+	if (!s_drcQuad) {
 		ri.Printf(PRINT_ALL, "^1GX2BE: staging ring allocation FAILED\n");
 		return qfalse;
 	}
@@ -1501,6 +1531,8 @@ static void GX2BE_SubmitFrame(void)
 	GX2Flush();
 	s_gpuFrameTs = GX2GetLastSubmittedTimeStamp();
 	s_gpuPending = qtrue;
+	s_ringTs[s_ringSlot] = s_gpuFrameTs;
+	s_ringBusy[s_ringSlot] = qtrue;
 }
 
 void GLimp_EndFrame(void)

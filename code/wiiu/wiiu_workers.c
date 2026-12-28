@@ -41,14 +41,27 @@ void WiiU_WorkersInit(void)
 	for (i = 0; i < WIIU_NUM_WORKERS; i++) {
 		OSInitSemaphore(&s_startSem[i], 0);
 		s_stacks[i] = MEMAllocFromDefaultHeapEx(WIIU_WORKER_STACK, 16);
-		if (!s_stacks[i]) return;
+		if (!s_stacks[i]) goto fail;
 		memset(&s_threads[i], 0, sizeof(OSThread));
-		if (!OSCreateThread(&s_threads[i], WiiU_WorkerEntry, i, NULL, (uint8_t *)s_stacks[i] + WIIU_WORKER_STACK, WIIU_WORKER_STACK, 16, aff[i])) return;
+		if (!OSCreateThread(&s_threads[i], WiiU_WorkerEntry, i, NULL, (uint8_t *)s_stacks[i] + WIIU_WORKER_STACK, WIIU_WORKER_STACK, 16, aff[i])) {
+			MEMFreeToDefaultHeap(s_stacks[i]);
+			s_stacks[i] = NULL;
+			goto fail;
+		}
 		OSSetThreadName(&s_threads[i], names[i]);
 		OSResumeThread(&s_threads[i]);
 	}
 	s_inited = 1;
 	WHBLogPrintf("[wop-u] Multi-core worker pool ready (Core 0 + Core 2)");
+	return;
+fail:
+	s_quit = 1;
+	while (--i >= 0) {
+		int res = 0;
+		OSSignalSemaphore(&s_startSem[i]);
+		OSJoinThread(&s_threads[i], &res);
+		if (s_stacks[i]) { MEMFreeToDefaultHeap(s_stacks[i]); s_stacks[i] = NULL; }
+	}
 }
 
 void WiiU_WorkersShutdown(void)
