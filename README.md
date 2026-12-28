@@ -58,7 +58,7 @@ Original World of Padman game data is **not** included in this repository.
 2. Extract all official `.pk3` archives **and** `.cfg` config files into your console's WoP data directory:
    - **Wii U:** `sd:/wop/wop/`; `wop.wuhb` goes to `sd:/wiiu/apps/wop/`
    - **PS4:** `/data/wop/wop/` (install `CUSA99517.pkg` via GoldHEN Package Installer)
-   - **PS5:** `/data/homebrew/PPSA99517/wop/` (copy `sce_module/`, `sce_sys/` and `eboot.bin` to `/data/homebrew/PPSA99517/`)
+   - **PS5:** `/data/homebrew/PPSA99517/wop/` (extract `PPSA99517/` from `wop-1.7.0-beta2-ps5-PPSA99517.zip` to `/data/homebrew/PPSA99517/`)
 3. *Optional:* Custom maps or mods (e.g. from [ModDB](https://www.moddb.com/games/world-of-padman)) can be placed in separate subdirectories alongside `wop/` (such as `wop/<modname>/`) and loaded via the in-game **Mods** menu.
 
 Expected directory layout:
