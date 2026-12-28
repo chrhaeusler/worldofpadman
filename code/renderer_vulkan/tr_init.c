@@ -1443,7 +1443,11 @@ static void R_Register(void) {
 	r_sunShadows = ri.Cvar_Get("r_sunShadows", "1", CVAR_ARCHIVE_ND | CVAR_LATCH);
 	ri.Cvar_CheckRange(r_sunShadows, 0, 1, qtrue);
 	ri.Cvar_SetDescription(r_sunShadows, "Enable cascaded sun shadow mapping.");
-	r_sunlightMode = ri.Cvar_Get("r_sunlightMode", "1", CVAR_ARCHIVE_ND | CVAR_LATCH);
+#ifdef __PS5__
+	r_sunlightMode = ri.Cvar_Get("r_sunlightMode", "0", CVAR_ARCHIVE_ND | CVAR_LATCH);
+#else
+	r_sunlightMode = ri.Cvar_Get("r_sunlightMode", "2", CVAR_ARCHIVE_ND | CVAR_LATCH);
+#endif
 	ri.Cvar_CheckRange(r_sunlightMode, 0, 2, qtrue);
 	ri.Cvar_SetDescription(r_sunlightMode, "Sunlight mode: 0: off, 1: modulate shadows, 2: primary sun + shadows.");
 	r_shadowFilter = ri.Cvar_Get("r_shadowFilter", "1", CVAR_ARCHIVE_ND | CVAR_LATCH);
