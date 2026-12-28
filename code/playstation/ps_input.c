@@ -599,8 +599,7 @@ void IN_Frame( void )
 	}
 
 	catcher = Key_GetCatcher();
-	in_menu = ( ( catcher & ( KEYCATCH_UI | KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) != 0 )
-		|| ( clc.state != CA_ACTIVE );
+	in_menu = ( ( catcher & ( KEYCATCH_UI | KEYCATCH_CGAME | KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) != 0 );
 
 	if ( in_menu && ( triggered & ( PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT ) ) )
 		menu_cursor_active = qfalse;
