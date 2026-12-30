@@ -20,6 +20,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "tr_local.h"
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
 
 /*
 =====================
@@ -28,6 +31,15 @@ R_PerformanceCounters
 */
 static void R_PerformanceCounters(void) {
 	if (!r_speeds->integer) {
+#ifdef __vita__
+		static int s_lastRProfMs = 0;
+		int nowMs = ri.Milliseconds();
+		if (!backEnd.projection2D && backEnd.pc.c_shaders > 20 && nowMs - s_lastRProfMs >= 1000) {
+			s_lastRProfMs = nowMs;
+			sceClibPrintf("[VITA-PROF] draws:%i surfs:%i leafs:%i verts:%i tris:%i\n",
+						  backEnd.pc.c_shaders, backEnd.pc.c_surfaces, tr.pc.c_leafs, backEnd.pc.c_vertexes, backEnd.pc.c_indexes / 3);
+		}
+#endif
 		// clear the counters even if we aren't printing
 		Com_Memset(&tr.pc, 0, sizeof(tr.pc));
 		Com_Memset(&backEnd.pc, 0, sizeof(backEnd.pc));

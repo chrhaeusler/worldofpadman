@@ -338,7 +338,7 @@ static sfxHandle_t S_Base_RegisterSound(const char *name, qboolean compressed) {
 	sfx->inMemory = qfalse;
 	sfx->soundCompressed = compressed;
 
-#ifndef __WIIU__
+#if !defined(__WIIU__) && !defined(__vita__)
 	S_memoryLoad(sfx);
 #else
 	{

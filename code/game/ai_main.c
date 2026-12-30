@@ -2082,9 +2082,15 @@ int BotAIStartFrame(int time) {
 	// check if bot interbreeding is activated
 	BotInterbreeding();
 	// cap the bot think time
+#ifdef __vita__
+	if (bot_thinktime.integer > 400) {
+		trap_Cvar_Set("bot_thinktime", "400");
+	}
+#else
 	if (bot_thinktime.integer > 200) {
 		trap_Cvar_Set("bot_thinktime", "200");
 	}
+#endif
 	// if the bot think time changed we should reschedule the bots
 	if (bot_thinktime.integer != lastbotthink_time) {
 		lastbotthink_time = bot_thinktime.integer;

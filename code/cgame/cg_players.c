@@ -1116,7 +1116,7 @@ void CG_LoadDeferredPlayers(void) {
 				continue;
 			}
 			CG_LoadClientInfo(i, ci);
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 			break;
 #else
 			//			break;

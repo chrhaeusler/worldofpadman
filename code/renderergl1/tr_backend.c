@@ -517,11 +517,18 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 	oldDlighted = qfalse;
 	oldSort = -1;
 	depthRange = qfalse;
+#ifdef __vita__
+	qboolean batchViewSpace = qfalse;
+#endif
 
 	backEnd.pc.c_surfaces += numDrawSurfs;
 
 	for (i = 0, drawSurf = drawSurfs; i < numDrawSurfs; i++, drawSurf++) {
+	#ifdef __vita__
+		if (drawSurf->sort == oldSort && !batchViewSpace) {
+#else
 		if (drawSurf->sort == oldSort) {
+#endif
 			// fast path, same as previous sort
 			rb_surfaceTable[*drawSurf->surface](drawSurf->surface);
 			continue;
@@ -529,12 +536,24 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 		oldSort = drawSurf->sort;
 		R_DecomposeSort(drawSurf->sort, &entityNum, &shader, &fogNum, &dlighted);
 
-		//
-		// change the tess parameters if needed
-		// a "entityMergable" shader is a shader that can have surfaces from separate
-		// entities merged into a single batch, like smoke and blood puff sprites
+#ifdef __vita__
+		qboolean canViewMerge = qfalse;
+		if (shader != NULL && shader == oldShader && fogNum == oldFogNum && !dlighted && !oldDlighted &&
+			entityNum != oldEntityNum && !shader->entityMergable && !shader->needsNormal && !shader->numDeforms &&
+			!oldDepthRange && tess.numVertexes != 0 && !(tess.numVertexes > (SHADER_MAX_VERTEXES - 128))) {
+			const trRefEntity_t *nextEnt = (entityNum == REFENTITYNUM_WORLD) ? &tr.worldEntity : &backEnd.refdef.entities[entityNum];
+			if (!(nextEnt->e.renderfx & RF_DEPTHHACK) && nextEnt->e.shaderTime == 0.0f &&
+				(oldEntityNum == REFENTITYNUM_WORLD || backEnd.currentEntity->e.shaderTime == 0.0f)) {
+				canViewMerge = qtrue;
+			}
+		}
+#endif
 		if (shader != NULL && (shader != oldShader || fogNum != oldFogNum || dlighted != oldDlighted ||
+#ifdef __vita__
+							   (entityNum != oldEntityNum && !shader->entityMergable && !canViewMerge))) {
+#else
 							   (entityNum != oldEntityNum && !shader->entityMergable))) {
+#endif
 			if (oldShader != NULL) {
 				RB_EndSurface();
 			}
@@ -542,12 +561,28 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 			oldShader = shader;
 			oldFogNum = fogNum;
 			oldDlighted = dlighted;
+#ifdef __vita__
+			batchViewSpace = qfalse;
+#endif
 		}
 
 		//
 		// change the modelview matrix if needed
 		//
 		if (entityNum != oldEntityNum) {
+#ifdef __vita__
+			if (canViewMerge && !batchViewSpace) {
+				int vi;
+				const float *m = backEnd.or.modelMatrix;
+				for (vi = 0; vi != tess.numVertexes; vi++) {
+					float x = tess.xyz[vi][0], y = tess.xyz[vi][1], z = tess.xyz[vi][2];
+					tess.xyz[vi][0] = m[0] * x + m[4] * y + m[8] * z + m[12];
+					tess.xyz[vi][1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+					tess.xyz[vi][2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+				}
+				batchViewSpace = qtrue;
+			}
+#endif
 			depthRange = isCrosshair = qfalse;
 
 			if (entityNum != REFENTITYNUM_WORLD) {
@@ -587,6 +622,12 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 
 #if defined(WIIU_GX2BE)
 			GX2BE_LoadModelviewGL(backEnd.or.modelMatrix);
+#elif defined(__vita__)
+			if (batchViewSpace) {
+				qglLoadIdentity();
+			} else {
+				qglLoadMatrixf(backEnd.or.modelMatrix);
+			}
 #else
 			qglLoadMatrixf(backEnd.or.modelMatrix);
 #endif
@@ -636,7 +677,24 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 		}
 
 		// add the triangles for this surface
+#ifdef __vita__
+		{
+			int vStart = tess.numVertexes;
+			rb_surfaceTable[*drawSurf->surface](drawSurf->surface);
+			if (batchViewSpace && tess.numVertexes != vStart) {
+				int vi;
+				const float *m = backEnd.or.modelMatrix;
+				for (vi = vStart; vi != tess.numVertexes; vi++) {
+					float x = tess.xyz[vi][0], y = tess.xyz[vi][1], z = tess.xyz[vi][2];
+					tess.xyz[vi][0] = m[0] * x + m[4] * y + m[8] * z + m[12];
+					tess.xyz[vi][1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+					tess.xyz[vi][2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+				}
+			}
+		}
+#else
 		rb_surfaceTable[*drawSurf->surface](drawSurf->surface);
+#endif
 	}
 
 	backEnd.refdef.floatTime = originalTime;

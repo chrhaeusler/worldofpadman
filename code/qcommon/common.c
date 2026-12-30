@@ -23,6 +23,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "q_shared.h"
 #include "qcommon.h"
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
 #include <limits.h>
 #include <setjmp.h>
 #ifndef _WIN32
@@ -2106,13 +2109,21 @@ void Com_RunAndTimeServerPacket(const netadr_t *evFrom, msg_t *buf) {
 
 	t1 = 0;
 
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		t1 = Sys_Milliseconds();
 	}
 
 	SV_PacketEvent(*evFrom, buf);
 
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		t2 = Sys_Milliseconds();
 		msec = t2 - t1;
 		if (com_speeds->integer == 3) {
@@ -2851,7 +2862,11 @@ void Com_Frame(void) {
 	//
 	// main event loop
 	//
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		timeBeforeFirstEvents = Sys_Milliseconds();
 	}
 
@@ -2919,7 +2934,11 @@ void Com_Frame(void) {
 	//
 	// server side
 	//
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		timeBeforeServer = Sys_Milliseconds();
 	}
 
@@ -2947,7 +2966,11 @@ void Com_Frame(void) {
 	// run event loop a second time to get server to client packets
 	// without a frame of latency
 	//
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		timeBeforeEvents = Sys_Milliseconds();
 	}
 	Com_EventLoop();
@@ -2956,17 +2979,29 @@ void Com_Frame(void) {
 	//
 	// client side
 	//
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		timeBeforeClient = Sys_Milliseconds();
 	}
 
 	CL_Frame(msec);
 
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		timeAfter = Sys_Milliseconds();
 	}
 #else
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		timeAfter = Sys_Milliseconds();
 		timeBeforeEvents = timeAfter;
 		timeBeforeClient = timeAfter;
@@ -2978,7 +3013,11 @@ void Com_Frame(void) {
 	//
 	// report timing information
 	//
+#ifdef __vita__
+	if (com_speeds->integer || (com_cl_running && com_cl_running->integer && com_sv_running && com_sv_running->integer)) {
+#else
 	if (com_speeds->integer) {
+#endif
 		int all, sv, ev, cl;
 
 		all = timeAfter - timeBeforeServer;
@@ -2988,8 +3027,20 @@ void Com_Frame(void) {
 		sv -= time_game;
 		cl -= time_frontend + time_backend;
 
-		Com_Printf("frame:%i all:%3i sv:%3i ev:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n", com_frameNumber, all, sv, ev, cl,
-				   time_game, time_frontend, time_backend);
+		if (com_speeds->integer) {
+			Com_Printf("frame:%i all:%3i sv:%3i ev:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n", com_frameNumber, all, sv, ev, cl,
+					   time_game, time_frontend, time_backend);
+		}
+#ifdef __vita__
+		{
+			static int s_lastProfMs = 0;
+			int nowMs = Sys_Milliseconds();
+			if (nowMs - s_lastProfMs >= 1000) {
+				s_lastProfMs = nowMs;
+				sceClibPrintf("[VITA-PROF] all:%3i sv:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n", all, sv, cl, time_game, time_frontend, time_backend);
+			}
+		}
+#endif
 	}
 
 	//
