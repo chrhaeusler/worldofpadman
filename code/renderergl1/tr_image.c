@@ -1139,7 +1139,7 @@ Returns NULL if it fails, not a default image.
 typedef struct wiiu_pic_cache_s { char name[MAX_QPATH]; int width, height, fmt; uint16_t *p16; struct wiiu_pic_cache_s *next, *fifoPrev, *fifoNext; } wiiu_pic_cache_t;
 #define WIIU_PIC_CACHE_HASH 256
 #ifdef __vita__
-#define WIIU_PIC_RAM_LIMIT (12 * 1024 * 1024)
+#define WIIU_PIC_RAM_LIMIT (4 * 1024 * 1024)
 #else
 #define WIIU_PIC_RAM_LIMIT (64 * 1024 * 1024)
 #endif
