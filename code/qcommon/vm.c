@@ -66,7 +66,7 @@ VM_Init
 ==============
 */
 void VM_Init(void) {
-#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__)
+#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	Cvar_Get("vm_cgame", "0", CVAR_ARCHIVE);
 	Cvar_Get("vm_game", "0", CVAR_ARCHIVE);
 	Cvar_Get("vm_ui", "0", CVAR_ARCHIVE);
@@ -336,7 +336,7 @@ Dlls will call this directly
 ============
 */
 // a module that makes more system calls than this in one VM_Call is taken to be stuck
-#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 #define VM_MAX_SYSCALLS (8 * 1024 * 1024)
 #else
 #define VM_MAX_SYSCALLS (1024 * 1024)
@@ -538,7 +538,7 @@ vm_t *VM_Restart(vm_t *vm, qboolean unpure) {
 	vmHeader_t *header;
 
 	// DLL's can't be restarted in place
-#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__)
+#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	if (vm->dllHandle || (unpure && (!Cvar_VariableString("fs_game")[0] || !Q_stricmp(Cvar_VariableString("fs_game"), BASEGAME)))) {
 #else
 	if (vm->dllHandle) {
@@ -614,7 +614,7 @@ vm_t *VM_Create(const char *module, intptr_t (*systemCalls)(intptr_t *), vmInter
 	Q_strncpyz(vm->name, module, sizeof(vm->name));
 
 	do {
-#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__)
+#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	if (interpret == VMI_NATIVE && (!Cvar_VariableString("fs_game")[0] || !Q_stricmp(Cvar_VariableString("fs_game"), BASEGAME)) && !Q_stricmp(module, "qagame")) {
 			Q_strncpyz(filename, module, sizeof(filename));
 			retval = VMI_NATIVE;
@@ -634,7 +634,7 @@ vm_t *VM_Create(const char *module, intptr_t (*systemCalls)(intptr_t *), vmInter
 
 			Com_Printf("Failed loading dll, trying next\n");
 		} else if (retval == VMI_COMPILED) {
-#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__)
+#if defined(WIIU_NATIVE_CGAME) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 			if (interpret == VMI_NATIVE && (!Cvar_VariableString("fs_game")[0] || !Q_stricmp(Cvar_VariableString("fs_game"), BASEGAME)) &&
 			    (!Q_stricmp(module, "cgame") || !Q_stricmp(module, "ui"))) {
 				vm->dllHandle = Sys_LoadGameDll(module, &vm->entryPoint, VM_DllSyscall);

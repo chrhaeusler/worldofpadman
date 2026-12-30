@@ -20,14 +20,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__)
+#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__) && !defined(__vita__)
 #include "SDL_thread.h"
 #endif
 #include "server.h"
 #include "sv_discord.h"
 #include "sv_http.h"
 
-#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__)
+#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__) && !defined(__vita__)
 #ifdef USE_LOCAL_HEADERS
 #include "SDL.h"
 #else

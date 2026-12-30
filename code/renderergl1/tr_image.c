@@ -1102,7 +1102,7 @@ Finds or loads the given image.
 Returns NULL if it fails, not a default image.
 ==============
 */
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 #include <zlib.h>
 typedef struct wiiu_pic_cache_s { char name[MAX_QPATH]; int width, height, fmt; uint16_t *p16; struct wiiu_pic_cache_s *next, *fifoPrev, *fifoNext; } wiiu_pic_cache_t;
 #define WIIU_PIC_CACHE_HASH 256
@@ -1185,14 +1185,23 @@ static int s_sdAtEnd = 1;
 static char s_sdGameDir[MAX_QPATH];
 
 static void WiiU_SdPackInit(void) {
-	extern void WHBLogPrintf(const char *fmt, ...);
+	#ifdef __vita__
+extern void PSVita_LogWrite(const char *msg);
+#define WHBLogPrintf(...) PSVita_LogWrite(va(__VA_ARGS__))
+#else
+extern void WHBLogPrintf(const char *fmt, ...);
+#endif
 	char game[MAX_QPATH], path[256]; int hdr[2], cnt = 0;
 	ri.Cvar_VariableStringBuffer("fs_game", game, sizeof(game));
 	if (!game[0]) Q_strncpyz(game, "wop", sizeof(game));
 	if (s_sdFile && !Q_stricmp(s_sdGameDir, game)) return;
 	if (s_sdFile) { int b; fclose(s_sdFile); s_sdFile = NULL; for (b = 0; b < WIIU_PIC_CACHE_HASH; b++) { wiiu_sd_idx_t *e = s_sdIdx[b]; while (e) { wiiu_sd_idx_t *nx = e->next; free(e); e = nx; } s_sdIdx[b] = NULL; } }
 	Q_strncpyz(s_sdGameDir, game, sizeof(s_sdGameDir));
+	#ifdef __vita__
+	Com_sprintf(path, sizeof(path), "ux0:data/wop/%s/texcache.bin", game);
+#else
 	Com_sprintf(path, sizeof(path), "fs:/vol/external01/wop/%s/texcache.bin", game);
+#endif
 	s_sdFile = fopen(path, "r+b");
 	if (!s_sdFile || fread(hdr, sizeof(int), 2, s_sdFile) != 2 || (unsigned int)hdr[0] != WIIU_SD_MAGIC || hdr[1] != 2) {
 		if (s_sdFile) fclose(s_sdFile);
@@ -1317,7 +1326,7 @@ image_t *R_FindImageFile(const char *name, imgType_t type, imgFlags_t flags) {
 	#if defined(WIIU_GX2BE)
 	WiiU_Snd_SetPaused(qtrue);
 #endif
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	pic = WiiU_PicLookup(name, &width, &height);
 	if (!pic) {
 		pic = WiiU_SdPackLoad(name, &width, &height);

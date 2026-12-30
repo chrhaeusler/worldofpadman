@@ -35,13 +35,19 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define MAX_NUM_ARGVS 50
 
 #define MIN_DEDICATED_COMHUNKMEGS 1
-#if defined(_WIN32)
+#if defined(__vita__)
+#define DEF_COMHUNKMEGS 96
+#define MIN_COMHUNKMEGS 96
+#define DEF_COMZONEMEGS 24
+#elif defined(_WIN32)
 #define DEF_COMHUNKMEGS 256
-#else
-#define DEF_COMHUNKMEGS 512
-#endif
 #define MIN_COMHUNKMEGS DEF_COMHUNKMEGS
 #define DEF_COMZONEMEGS 96
+#else
+#define DEF_COMHUNKMEGS 512
+#define MIN_COMHUNKMEGS DEF_COMHUNKMEGS
+#define DEF_COMZONEMEGS 96
+#endif
 // so the size in bytes, plus the hunk's alignment slack, fits an int
 #define MAX_COMMEGS ((INT_MAX - 31) / (1024 * 1024))
 #define DEF_COMHUNKMEGS_S XSTRING(DEF_COMHUNKMEGS)
