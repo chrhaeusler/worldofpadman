@@ -68,7 +68,7 @@ void GLimp_Init(qboolean fixedFunction) {
 	qglClearColor(0.0f, 0.0f, 0.0f, 1.0f); qglClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_FALSE);
 }
 void GLimp_Shutdown(void) {}
-void GLimp_EndFrame(void) { vglSwapBuffers(GL_FALSE); }
+void GLimp_EndFrame(void) { qboolean vsync = (r_swapInterval && r_swapInterval->integer) || backEnd.projection2D; vglSwapBuffers(vsync ? GL_TRUE : GL_FALSE); }
 void GLimp_SetGamma(unsigned char red[256], unsigned char green[256], unsigned char blue[256]) { (void)red; (void)green; (void)blue; }
 void GLimp_Minimize(void) {}
 void GLimp_LogComment(const char *comment) { (void)comment; }

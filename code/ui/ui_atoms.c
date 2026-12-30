@@ -843,14 +843,19 @@ void UI_MouseEvent(int dx, int dy) {
 	xbias = uis.xbias / uis.xscale;
 	ybias = uis.ybias / uis.yscale;
 
-	// update mouse screen position
-	uis.cursorx += dx;
+	// update mouse screen position (dx <= -4000 encodes absolute -5000 - coord)
+	if (dx <= -4000 && dy <= -4000) {
+		uis.cursorx = -(dx + 5000);
+		uis.cursory = -(dy + 5000);
+	} else {
+		uis.cursorx += dx;
+		uis.cursory += dy;
+	}
 	if (uis.cursorx < -xbias)
 		uis.cursorx = -xbias;
 	else if (uis.cursorx > SCREEN_WIDTH + xbias)
 		uis.cursorx = SCREEN_WIDTH + xbias;
 
-	uis.cursory += dy;
 	if (uis.cursory < -ybias)
 		uis.cursory = -ybias;
 	else if (uis.cursory > SCREEN_HEIGHT + ybias)
