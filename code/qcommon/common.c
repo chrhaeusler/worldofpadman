@@ -38,7 +38,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #if defined(__vita__)
 #define DEF_COMHUNKMEGS 96
 #define MIN_COMHUNKMEGS 96
-#define DEF_COMZONEMEGS 24
+#define DEF_COMZONEMEGS 48
 #elif defined(_WIN32)
 #define DEF_COMHUNKMEGS 256
 #define MIN_COMHUNKMEGS DEF_COMHUNKMEGS

@@ -1856,7 +1856,7 @@ void Menu_Cache(void) {
 	uis.rb_off = trap_R_RegisterShaderNoMip("menu/art/switch_off");
 
 	uis.whiteShader = trap_R_RegisterShaderNoMip("white");
-#ifndef __PS4__
+#if !defined(__PS4__) && !defined(__vita__)
 	uis.menubgfx = trap_R_RegisterShaderNoMip("menu/bg/menubgfx");
 	uis.mainbgfx = trap_R_RegisterShaderNoMip("menu/bg/mainbgfx");
 	uis.mainbg = trap_R_RegisterShaderNoMip("menu/bg/main");
