@@ -17,6 +17,8 @@ const GLubyte *(APIENTRYP qglGetStringi)(GLenum name, GLuint index);
 
 static void APIENTRY stub_DrawBuffer(GLenum m) { (void)m; }
 static void APIENTRY stub_ArrayElement(GLint i) { (void)i; }
+static void APIENTRY stub_LockArraysEXT(GLint first, GLsizei count) { (void)first; (void)count; }
+static void APIENTRY stub_UnlockArraysEXT(void) {}
 static void APIENTRY stub_ClipPlane(GLenum p, const GLdouble *e) { (void)p; (void)e; }
 static void APIENTRY stub_Color4ubv(const GLubyte *v) { glColor4ub(v[0], v[1], v[2], v[3]); }
 static void APIENTRY stub_MultiTexCoord2f(GLenum t, GLfloat s, GLfloat u) { (void)t; glTexCoord2f(s, u); }
@@ -52,6 +54,8 @@ void GLimp_Init(qboolean fixedFunction) {
 	qglVertex3fv = glVertex3fv; qglVertexPointer = glVertexPointer; qglViewport = glViewport;
 	qglActiveTextureARB = glActiveTexture; qglClientActiveTextureARB = glClientActiveTexture;
 	qglMultiTexCoord2fARB = stub_MultiTexCoord2f;
+	qglLockArraysEXT = stub_LockArraysEXT;
+	qglUnlockArraysEXT = stub_UnlockArraysEXT;
 	glConfig.vidWidth = 960; glConfig.vidHeight = 544; glConfig.windowAspect = 960.0f / 544.0f;
 	glConfig.colorBits = 32; glConfig.depthBits = 24; glConfig.stencilBits = 8;
 	glConfig.isFullscreen = qtrue; glConfig.stereoEnabled = qfalse; glConfig.smpActive = qfalse;

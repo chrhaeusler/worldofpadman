@@ -1270,6 +1270,10 @@ refexport_t *GetRefAPI(int apiVersion, refimport_t *rimp) {
 	static refexport_t re;
 
 	ri = *rimp;
+#ifdef __vita__
+	ri.Malloc = (void *(*)(int))malloc;
+	ri.Free = free;
+#endif
 
 	Com_Memset(&re, 0, sizeof(re));
 

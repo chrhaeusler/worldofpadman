@@ -1718,7 +1718,111 @@ static qboolean DecodeImageInterlaced(struct PNG_Chunk_IHDR *IHDR, byte *OutBuff
  *  The PNG loader
  */
 
+#ifdef __vita__
+#include <png.h>
+typedef struct { const byte *data; size_t size; size_t pos; } vita_png_mem_t;
+static void vita_png_read(png_structp png, png_bytep out, png_size_t len) {
+	vita_png_mem_t *m = (vita_png_mem_t *)png_get_io_ptr(png);
+	if (!m || m->pos + len > m->size) { png_error(png, "EOF"); return; }
+	memcpy(out, m->data + m->pos, len);
+	m->pos += len;
+}
+static void R_LoadPNG_Vita(const char *name, byte **pic, int *width, int *height) {
+	union { byte *b; void *v; } fdata;
+	int flen;
+	png_structp png = NULL;
+	png_infop info = NULL;
+	vita_png_mem_t mem;
+	png_uint_32 w, h, dw, dh, y, x;
+	int bit_depth, color_type, interlace, step = 1;
+	byte *out = NULL, *row = NULL, *full = NULL;
+	png_bytep *rows = NULL;
+	if (!(name && pic)) return;
+	*pic = NULL;
+	if (width) *width = 0;
+	if (height) *height = 0;
+	flen = ri.FS_ReadFile((char *)name, &fdata.v);
+	if (!fdata.b || flen < 8 || png_sig_cmp(fdata.b, 0, 8) != 0) {
+		if (fdata.b) ri.FS_FreeFile(fdata.v);
+		return;
+	}
+	png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+	if (!png) { ri.FS_FreeFile(fdata.v); return; }
+	info = png_create_info_struct(png);
+	if (!info || setjmp(png_jmpbuf(png))) {
+		if (row) free(row);
+		if (rows) free(rows);
+		if (full) free(full);
+		if (out) ri.Free(out);
+		png_destroy_read_struct(&png, info ? &info : NULL, NULL);
+		ri.FS_FreeFile(fdata.v);
+		return;
+	}
+	mem.data = fdata.b; mem.size = (size_t)flen; mem.pos = 0;
+	png_set_read_fn(png, &mem, vita_png_read);
+	png_read_info(png, info);
+	png_get_IHDR(png, info, &w, &h, &bit_depth, &color_type, &interlace, NULL, NULL);
+	if (w == 0 || h == 0 || w > 16384 || h > 16384) longjmp(png_jmpbuf(png), 1);
+	if (bit_depth == 16) png_set_strip_16(png);
+	if (color_type == PNG_COLOR_TYPE_PALETTE) png_set_palette_to_rgb(png);
+	if (color_type == PNG_COLOR_TYPE_GRAY && bit_depth < 8) png_set_expand_gray_1_2_4_to_8(png);
+	if (png_get_valid(png, info, PNG_INFO_tRNS)) png_set_tRNS_to_alpha(png);
+	if (color_type == PNG_COLOR_TYPE_RGB || color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_PALETTE)
+		png_set_filler(png, 0xFF, PNG_FILLER_AFTER);
+	if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
+		png_set_gray_to_rgb(png);
+	png_read_update_info(png, info);
+	while ((w / (png_uint_32)step) > 1024 || (h / (png_uint_32)step) > 1024) step <<= 1;
+	dw = w / (png_uint_32)step; if (dw == 0) dw = 1;
+	dh = h / (png_uint_32)step; if (dh == 0) dh = 1;
+	out = (byte *)ri.Malloc((int)(dw * dh * 4));
+	if (!out) longjmp(png_jmpbuf(png), 1);
+	if (interlace == PNG_INTERLACE_NONE) {
+		row = (byte *)malloc((size_t)w * 4);
+		if (!row) longjmp(png_jmpbuf(png), 1);
+		for (y = 0; y < h; y++) {
+			png_read_row(png, row, NULL);
+			if ((y % (png_uint_32)step) == 0 && (y / (png_uint_32)step) < dh) {
+				byte *dst = out + (y / (png_uint_32)step) * dw * 4;
+				for (x = 0; x < dw; x++) {
+					const byte *src = row + (x * (png_uint_32)step) * 4;
+					dst[x * 4 + 0] = src[0]; dst[x * 4 + 1] = src[1];
+					dst[x * 4 + 2] = src[2]; dst[x * 4 + 3] = src[3];
+				}
+			}
+		}
+		free(row); row = NULL;
+	} else {
+		full = (byte *)malloc((size_t)w * (size_t)h * 4);
+		rows = (png_bytep *)malloc(sizeof(png_bytep) * h);
+		if (!full || !rows) { free(full); free(rows); longjmp(png_jmpbuf(png), 1); }
+		for (y = 0; y < h; y++) rows[y] = full + (size_t)y * w * 4;
+		png_read_image(png, rows);
+		for (y = 0; y < dh; y++) {
+			byte *dst = out + y * dw * 4;
+			const byte *srow = full + (size_t)(y * (png_uint_32)step) * w * 4;
+			for (x = 0; x < dw; x++) {
+				const byte *src = srow + (x * (png_uint_32)step) * 4;
+				dst[x * 4 + 0] = src[0]; dst[x * 4 + 1] = src[1];
+				dst[x * 4 + 2] = src[2]; dst[x * 4 + 3] = src[3];
+			}
+		}
+		free(rows); rows = NULL;
+		free(full); full = NULL;
+	}
+	png_destroy_read_struct(&png, &info, NULL);
+	ri.FS_FreeFile(fdata.v);
+	*pic = out;
+	if (width) *width = (int)dw;
+	if (height) *height = (int)dh;
+}
+#endif
+
 void R_LoadPNG(const char *name, byte **pic, int *width, int *height) {
+#ifdef __vita__
+	R_LoadPNG_Vita(name, pic, width, height);
+	return;
+#endif
 	struct BufferedFile *ThePNG;
 	byte *OutBuffer;
 	uint8_t *Signature;
