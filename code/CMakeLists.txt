@@ -40,7 +40,7 @@ set(QCOMMON_VM_SRCS
 )
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
 	list(APPEND QCOMMON_VM_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/qcommon/vm_aarch64.c)
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^arm")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^arm" AND NOT VITA)
 	list(APPEND QCOMMON_VM_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/qcommon/vm_armv7l.c)
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ppc|powerpc)")
 	list(APPEND QCOMMON_VM_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/qcommon/vm_powerpc.c)
@@ -107,7 +107,7 @@ function(wop_add_library)
 		set(LIB_BINARY_DIR "${GAME_BINARY_DIR}")
 	endif()
 
-	if (_LIB_STATIC OR PS5 OR PS4)
+	if (_LIB_STATIC OR PS5 OR PS4 OR VITA)
 		set(LINK_TYPE STATIC)
 	else()
 		set(LINK_TYPE SHARED)
@@ -164,7 +164,7 @@ function(wop_add_executable)
 	# runtime resolvers (dladdr/backward) can find function names from the
 	# executable symbol table. This is required to get human-readable names in
 	# stacktraces when capturing from signal handlers.
-	if (UNIX AND NOT APPLE AND NOT WIIU AND NOT PS5 AND NOT PS4)
+	if (UNIX AND NOT APPLE AND NOT WIIU AND NOT PS5 AND NOT PS4 AND NOT VITA)
 		# Append the export-dynamic flag to the link flags for this target.
 		# Use APPEND_STRING to avoid overwriting other LINK_FLAGS.
 		set_property(TARGET ${_EXE_TARGET} APPEND_STRING PROPERTY LINK_FLAGS " -Wl,--export-dynamic")
@@ -394,7 +394,7 @@ if (DEFAULT_BASEDIR)
 	add_compile_definitions(DEFAULT_BASEDIR="${DEFAULT_BASEDIR}")
 endif()
 
-if (NOT WIIU AND NOT PS5 AND NOT PS4)
+if (NOT WIIU AND NOT PS5 AND NOT PS4 AND NOT VITA)
 	add_subdirectory(tools)
 endif()
 
@@ -412,7 +412,7 @@ if (BUILD_RENDERER_VULKAN)
 	list(APPEND RENDERER_LIST renderer_vulkan)
 endif()
 
-if (NOT WIIU AND NOT PS5 AND NOT PS4)
+if (NOT WIIU AND NOT PS5 AND NOT PS4 AND NOT VITA)
 	add_subdirectory(cgame)
 	add_subdirectory(game)
 	add_subdirectory(ui)
