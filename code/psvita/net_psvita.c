@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
+#include "psvita_local.h"
 
 #	include <sys/socket.h>
 #	include <errno.h>
@@ -166,7 +167,11 @@ static qboolean Sys_StringToSockaddr(const char *s, struct sockaddr *sadr, int s
 	
 	((struct sockaddr_in *)sadr)->sin_port = 0;
 	
-	if ( s[0] >= '0' && s[0] <= '9')
+	if ( !Q_stricmp(s, "localhost") )
+	{
+		((struct sockaddr_in *)sadr)->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	}
+	else if ( s[0] >= '0' && s[0] <= '9')
 	{
 		*(int *)&((struct sockaddr_in *)sadr)->sin_addr = inet_addr(s);
 	}
@@ -371,7 +376,7 @@ qboolean NET_GetPacket(netadr_t *net_from, msg_t *net_message, fd_set *fdr)
 		else
 		{
 
-			memset( ((struct sockaddr_in *)&from)->sin_zero, 0, 8 );
+			memset( ((struct sockaddr_in *)&from)->sin_zero, 0, sizeof(((struct sockaddr_in *)&from)->sin_zero) );
 
 			if ( usingSocks && memcmp( &from, &socksRelayAddr, fromlen ) == 0 ) {
 				if ( ret < 10 || net_message->data[0] != 0 || net_message->data[1] != 0 || net_message->data[2] != 0 || net_message->data[3] != 1 ) {
@@ -559,7 +564,7 @@ void Sys_ShowIP(void) {
 NET_IPSocket
 ====================
 */
-SOCKET NET_IPSocket( char *net_interface, int port, int *err ) {
+static SOCKET NET_IPSocket( char *net_interface, int port, int *err ) {
 
 	SOCKET				newsocket;
 	struct sockaddr_in	address;
@@ -624,7 +629,7 @@ SOCKET NET_IPSocket( char *net_interface, int port, int *err ) {
 NET_OpenSocks
 ====================
 */
-void NET_OpenSocks( int port ) {
+static void NET_OpenSocks( int port ) {
 	struct sockaddr_in	address;
 	struct hostent		*h;
 	int					len;
@@ -780,7 +785,7 @@ void NET_OpenSocks( int port ) {
 	((struct sockaddr_in *)&socksRelayAddr)->sin_family = AF_INET;
 	((struct sockaddr_in *)&socksRelayAddr)->sin_addr.s_addr = *(int *)&buf[4];
 	((struct sockaddr_in *)&socksRelayAddr)->sin_port = *(short *)&buf[8];
-	memset( ((struct sockaddr_in *)&socksRelayAddr)->sin_zero, 0, 8 );
+	memset( ((struct sockaddr_in *)&socksRelayAddr)->sin_zero, 0, sizeof(((struct sockaddr_in *)&socksRelayAddr)->sin_zero) );
 
 	usingSocks = qtrue;
 }
@@ -872,7 +877,7 @@ static void NET_GetLocalAddress( void ) {
 NET_OpenIP
 ====================
 */
-void NET_OpenIP( void ) {
+static void NET_OpenIP( void ) {
 	int		i;
 	int		err;
 	int		port;
@@ -1098,7 +1103,7 @@ Called from NET_Sleep which uses select() to determine which sockets have seen a
 ====================
 */
 
-void NET_Event(fd_set *fdr)
+static void NET_Event(fd_set *fdr)
 {
 	byte bufData[MAX_MSGLEN + 1];
 	netadr_t from = {0};

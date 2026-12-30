@@ -8,12 +8,11 @@
 #include "../qcommon/qcommon.h"
 #include "../client/client.h"
 #include "../sys/sys_local.h"
+#include "psvita_local.h"
 
 int _newlib_heap_size_user = 224 * 1024 * 1024;
 static FILE *s_vitaLogFile = NULL;
 static qboolean sys_exiting = qfalse;
-void PSVita_NetInit(void);
-void PSVita_NetShutdown(void);
 
 void PSVita_LogWrite(const char *msg) {
 	if (!msg || !msg[0]) return;
@@ -84,6 +83,7 @@ void HTTP_Close(void) {}
 int main(int argc, char **argv) {
 	static char cmdline[512] = "+set fs_basepath ux0:data/wop +set fs_homepath ux0:data/wop +set com_basegame wop +set vm_game 0 +set vm_cgame 0 +set vm_ui 0 +set s_initsound 1 +set s_khz 48 +set com_hunkMegs 96 +set com_zoneMegs 48 +set r_picmip 2 +set com_soundMegs 16 +set com_introplayed 1 +set sv_pure 0 +set r_mode -1 +set r_customwidth 960 +set r_customheight 544 +set con_scale 2";
 	(void)argc; (void)argv;
+	{ extern int sceAppMgrGrowMemory(SceSize size, int killMiniApps); sceAppMgrGrowMemory(16 * 1024 * 1024, 1); }
 	scePowerSetArmClockFrequency(444); scePowerSetBusClockFrequency(222); scePowerSetGpuClockFrequency(222); scePowerSetGpuXbarClockFrequency(166);
 	sceIoMkdir("ux0:data/wop", 0777);
 	s_vitaLogFile = fopen("ux0:data/wop/vita.log", "w");
