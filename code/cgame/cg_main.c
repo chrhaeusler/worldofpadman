@@ -219,7 +219,7 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 	{&cg_zoomFov, "cg_zoomfov", "22.5", CVAR_ARCHIVE},
 	{&cg_fov, "cg_fov", "90", CVAR_ARCHIVE},
 	{&cg_viewsize, "cg_viewsize", "100", CVAR_ARCHIVE},
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	{&cg_shadows, "cg_shadows", "0", CVAR_ARCHIVE},
 #else
 	{&cg_shadows, "cg_shadows", "1", CVAR_ARCHIVE},
@@ -335,7 +335,7 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 
 	{&cg_timestamps, "cg_timestamps", "0", CVAR_ARCHIVE},
 
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	{&cg_drawLensflare, "cg_drawLensflare", "0", CVAR_ARCHIVE},
 #else
 	{&cg_drawLensflare, "cg_drawLensflare", "1", CVAR_ARCHIVE},

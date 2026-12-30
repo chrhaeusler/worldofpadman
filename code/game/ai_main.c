@@ -2173,6 +2173,9 @@ int BotAIStartFrame(int time) {
 	BotAIObserve(); // choose a bot to observe
 
 	// execute scheduled bot AI
+#ifdef __vita__
+	int botsThoughtThisFrame = 0;
+#endif
 	for (i = 0; i < MAX_CLIENTS; i++) {
 		if (!botstates[i] || !botstates[i]->inuse) {
 			continue;
@@ -2189,6 +2192,9 @@ int BotAIStartFrame(int time) {
 			if (g_entities[i].client->pers.connected == CON_CONNECTED) {
 				botstates[i]->frametime = time; // cyr, clock frame duration
 				BotAI(i, (float)thinktime / 1000);
+#ifdef __vita__
+				if (++botsThoughtThisFrame >= 1) break;
+#endif
 			}
 		}
 	}
