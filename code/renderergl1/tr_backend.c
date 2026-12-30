@@ -920,7 +920,7 @@ static const void *RB_StretchPic(const void *data) {
 
 	float drawX = cmd->x;
 	float drawW = cmd->w;
-#if defined(WIIU_GX2BE)
+#if defined(WIIU_GX2BE) || defined(__vita__)
 	if (cmd->x < -10.0f && cmd->x + cmd->w <= 1.0f && cmd->y <= 1.0f && cmd->h >= (float)glConfig.vidHeight - 1.0f &&
 	    backEnd.color2D[0] == 0 && backEnd.color2D[1] == 0 && backEnd.color2D[2] == 0) {
 		drawX = 0.0f;
