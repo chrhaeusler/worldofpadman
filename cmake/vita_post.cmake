@@ -1,6 +1,7 @@
 if(NOT VITA)
   return()
 endif()
+target_compile_definitions(${PROJECT_NAME} PRIVATE BOTLIB USE_CODEC_VORBIS)
 set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 target_include_directories(${PROJECT_NAME} PRIVATE "${VITASDK}/arm-vita-eabi/include")
 target_link_libraries(${PROJECT_NAME}
