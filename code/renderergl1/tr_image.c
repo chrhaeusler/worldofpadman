@@ -319,8 +319,14 @@ static void ResampleTexture(unsigned *in, int inwidth, int inheight, unsigned *o
 	}
 
 	for (i = 0; i < outheight; i++, out += outwidth) {
-		inrow = in + inwidth * (int)((i + 0.25) * inheight / outheight);
-		inrow2 = in + inwidth * (int)((i + 0.75) * inheight / outheight);
+		{
+			int y1 = (int)((i + 0.25) * inheight / outheight);
+			int y2 = (int)((i + 0.75) * inheight / outheight);
+			if (y1 >= inheight) y1 = inheight - 1;
+			if (y2 >= inheight) y2 = inheight - 1;
+			inrow = in + inwidth * y1;
+			inrow2 = in + inwidth * y2;
+		}
 		for (j = 0; j < outwidth; j++) {
 			pix1 = (byte *)inrow + p1[j];
 			pix2 = (byte *)inrow + p2[j];
@@ -619,6 +625,32 @@ static void Upload32(unsigned *data, int width, int height, qboolean mipmap, qbo
 	GLenum type = GL_UNSIGNED_BYTE;
 	float rMax = 0, gMax = 0, bMax = 0;
 
+#if defined(__vita__) || defined(VITA)
+	while (width > 1024 || height > 1024) {
+		int nw = (width > 1) ? (width >> 1) : 1;
+		int nh = (height > 1) ? (height >> 1) : 1;
+		int y, x;
+		for (y = 0; y < nh; y++) {
+			int sy = y * 2;
+			int sy1 = (sy + 1 < height) ? (sy + 1) : sy;
+			for (x = 0; x < nw; x++) {
+				int sx = x * 2;
+				int sx1 = (sx + 1 < width) ? (sx + 1) : sx;
+				const byte *p00 = (const byte *)(data + sy * width + sx);
+				const byte *p10 = (const byte *)(data + sy * width + sx1);
+				const byte *p01 = (const byte *)(data + sy1 * width + sx);
+				const byte *p11 = (const byte *)(data + sy1 * width + sx1);
+				byte *dst = (byte *)(data + y * nw + x);
+				dst[0] = (byte)((p00[0] + p10[0] + p01[0] + p11[0]) >> 2);
+				dst[1] = (byte)((p00[1] + p10[1] + p01[1] + p11[1]) >> 2);
+				dst[2] = (byte)((p00[2] + p10[2] + p01[2] + p11[2]) >> 2);
+				dst[3] = (byte)((p00[3] + p10[3] + p01[3] + p11[3]) >> 2);
+			}
+		}
+		width = nw;
+		height = nh;
+	}
+#endif
 #if defined(WIIU_GX2BE)
 	if (mipmap || picmip) {
 		for (scaled_width = 1; scaled_width < width; scaled_width <<= 1);
@@ -1106,7 +1138,11 @@ Returns NULL if it fails, not a default image.
 #include <zlib.h>
 typedef struct wiiu_pic_cache_s { char name[MAX_QPATH]; int width, height, fmt; uint16_t *p16; struct wiiu_pic_cache_s *next, *fifoPrev, *fifoNext; } wiiu_pic_cache_t;
 #define WIIU_PIC_CACHE_HASH 256
+#ifdef __vita__
+#define WIIU_PIC_RAM_LIMIT (12 * 1024 * 1024)
+#else
 #define WIIU_PIC_RAM_LIMIT (64 * 1024 * 1024)
+#endif
 static wiiu_pic_cache_t *s_picCache[WIIU_PIC_CACHE_HASH], *s_picFifoHead = NULL, *s_picFifoTail = NULL;
 static size_t s_picCacheBytes = 0;
 
