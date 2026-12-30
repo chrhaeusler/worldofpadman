@@ -4,6 +4,9 @@ extern void CL_AssistToast( const char *msg );
 #include "../client/client.h"
 #include "../input/con_osk.h"
 #include "ps_platform.h"
+#ifdef __vita__
+#include <vitasdk.h>
+#endif
 
 #define PAD_L2              0x0100u
 #define PAD_R2              0x0200u
@@ -559,6 +562,53 @@ void IN_Frame( void )
 
 	PS5_PollMouse();
 	PS5_PollKeyboard();
+#ifdef __vita__
+	{
+		static qboolean s_frontDown = qfalse;
+		static int s_lastFx = -1, s_lastFy = -1;
+		SceTouchData ft;
+		memset( &ft, 0, sizeof( ft ) );
+		if ( sceTouchPeek( SCE_TOUCH_PORT_FRONT, &ft, 1 ) > 0 && ft.reportNum > 0 ) {
+			int fx = ft.report[0].x;
+			int fy = ft.report[0].y;
+			int c = Key_GetCatcher();
+			if ( Con_OSK_IsActive() ) {
+				if ( !s_frontDown ) {
+					oskInput_t osk;
+					memset( &osk, 0, sizeof( osk ) );
+					osk.cursorPress = qtrue;
+					osk.cursorX = (float)fx * ( 640.0f / 1920.0f );
+					osk.cursorY = (float)fy * ( 480.0f / 1088.0f );
+					Con_OSK_Frame( &osk );
+				}
+			} else if ( ( c & ( KEYCATCH_UI | KEYCATCH_CGAME | KEYCATCH_MESSAGE ) ) != 0 && !( c & KEYCATCH_CONSOLE ) ) {
+				menu_cursor_active = qtrue;
+				if ( s_lastFx >= 0 ) {
+					int dx = ( fx - s_lastFx ) / 2;
+					int dy = ( fy - s_lastFy ) / 2;
+					if ( dx || dy )
+						Com_QueueEvent( 0, SE_MOUSE, dx, dy, 0, NULL );
+				}
+				if ( !s_frontDown )
+					Com_QueueEvent( 0, SE_KEY, K_MOUSE1, qtrue, 0, NULL );
+			} else if ( !s_frontDown ) {
+				ReleaseAll();
+				if ( fx < 960 )
+					Con_ToggleConsole_f();
+				else if ( !( c & KEYCATCH_CONSOLE ) )
+					Con_OSK_Toggle();
+			}
+			s_lastFx = fx;
+			s_lastFy = fy;
+			s_frontDown = qtrue;
+		} else if ( s_frontDown ) {
+			Com_QueueEvent( 0, SE_KEY, K_MOUSE1, qfalse, 0, NULL );
+			s_lastFx = -1;
+			s_lastFy = -1;
+			s_frontDown = qfalse;
+		}
+	}
+#endif
 
 	if ( !in_open )
 		return;

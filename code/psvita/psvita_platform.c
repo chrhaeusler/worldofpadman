@@ -27,8 +27,7 @@ void pad_poll(struct pad *pad) {
 	if (c.buttons & SCE_CTRL_RIGHT) h |= PAD_RIGHT;
 	if (c.buttons & SCE_CTRL_DOWN) h |= PAD_DOWN;
 	if (c.buttons & SCE_CTRL_LEFT) h |= PAD_LEFT;
-	if (c.buttons & SCE_CTRL_LTRIGGER) h |= PAD_L1;
-	if (c.buttons & SCE_CTRL_RTRIGGER) h |= PAD_R1;
+	{ SceTouchData bt; memset(&bt, 0, sizeof(bt)); if (sceTouchPeek(SCE_TOUCH_PORT_BACK, &bt, 1) > 0) { for (uint32_t i = 0; i < bt.reportNum; i++) { if (bt.report[i].x < 960) h |= PAD_L1; else h |= PAD_R1; } } }
 	if (c.buttons & SCE_CTRL_TRIANGLE) h |= PAD_TRIANGLE;
 	if (c.buttons & SCE_CTRL_CIRCLE) h |= PAD_CIRCLE;
 	if (c.buttons & SCE_CTRL_CROSS) h |= PAD_CROSS;
