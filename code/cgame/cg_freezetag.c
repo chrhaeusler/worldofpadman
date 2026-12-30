@@ -36,5 +36,5 @@ qboolean FT_LocalIsFrozen(void) {
 }
 
 qboolean FT_PlayerIsFrozen(const centity_t *cent) {
-	return cent->currentState.powerups & (1 << PW_FREEZE);
+	return (cent->currentState.powerups & (1 << PW_FREEZE)) != 0;
 }

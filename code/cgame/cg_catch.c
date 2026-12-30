@@ -23,7 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cg_local.h"
 
 qboolean CG_IsKillerDuck(const centity_t *cent) {
-	return cent->currentState.eFlags & EF_KILLERDUCK;
+	return (cent->currentState.eFlags & EF_KILLERDUCK) != 0;
 }
 
 void CG_DrawKillerduckIcon(const centity_t *cent) {
