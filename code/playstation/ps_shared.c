@@ -27,7 +27,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdio.h>
 #include <dirent.h>
 #include <unistd.h>
+#ifndef __vita__
 #include <sys/mman.h>
+#endif
 #include <sys/time.h>
 
 
@@ -95,7 +97,10 @@ qboolean Sys_RandomBytes( byte *string, int len )
 {
 	if ( !string || len <= 0 )
 		return qfalse;
-#if defined(__PS4__) || defined(__ORBIS__)
+#if defined(__vita__)
+	int sceKernelGetRandomNumber(void *output, unsigned int size);
+	if (sceKernelGetRandomNumber(string, len) >= 0) return qtrue;
+#elif defined(__PS4__) || defined(__ORBIS__)
 	{
 		extern int sceKernelDlsym(int handle, const char *symbol, void **addrp);
 		static int (*p_rng)(void *, size_t);
