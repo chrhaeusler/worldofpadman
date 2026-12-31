@@ -837,7 +837,11 @@ static void CG_RegisterSounds(void) {
 	Q_strncpyz(items, CG_ConfigString(CS_ITEMS), sizeof(items));
 
 	for (i = 1; i < bg_numItems; i++) {
-		if (items[i] == '1' || cg_buildScript.integer) {
+		if (items[i] == '1' || cg_buildScript.integer
+#ifdef __vita__
+			|| bg_itemlist[i].giType == IT_WEAPON || bg_itemlist[i].giType == IT_AMMO
+#endif
+		) {
 			CG_RegisterItemSounds(i);
 		}
 	}
@@ -1133,7 +1137,11 @@ static void CG_RegisterGraphics(void) {
 	{
 		int t_it0 = trap_Milliseconds();
 		for (i = 1; i < bg_numItems; i++) {
-			if (items[i] == '1' || cg_buildScript.integer) {
+			if (items[i] == '1' || cg_buildScript.integer
+#ifdef __vita__
+				|| bg_itemlist[i].giType == IT_WEAPON || bg_itemlist[i].giType == IT_AMMO
+#endif
+			) {
 				CG_LoadingItem(i);
 				CG_RegisterItemVisuals(i);
 			}
