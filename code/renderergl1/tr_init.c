@@ -1008,7 +1008,11 @@ static void R_Register(void) {
 	//
 	// archived variables that can change at any time
 	//
+	#ifdef __vita__
+	r_lodCurveError = ri.Cvar_Get("r_lodCurveError", "1000", CVAR_CHEAT);
+#else
 	r_lodCurveError = ri.Cvar_Get("r_lodCurveError", "250", CVAR_ARCHIVE | CVAR_CHEAT);
+#endif
 #if defined(__WIIU__) || defined(__vita__)
 	r_lodbias = ri.Cvar_Get("r_lodbias", "2", CVAR_ARCHIVE);
 	r_flares = ri.Cvar_Get("r_flares", "0", CVAR_ARCHIVE);
