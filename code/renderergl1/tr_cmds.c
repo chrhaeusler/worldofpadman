@@ -1,3 +1,6 @@
+#ifdef __vita__
+int g_vitaRbMs = 0, g_vitaSwapMs = 0;
+#endif
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
@@ -30,8 +33,20 @@ R_PerformanceCounters
 =====================
 */
 static void R_PerformanceCounters(void) {
+	#ifdef __vita__
+	{
+		static int s_lastRProfMs = 0;
+		int nowMs = ri.Milliseconds();
+		extern int g_vitaRbMs, g_vitaSwapMs;
+		if (!backEnd.projection2D && backEnd.pc.c_shaders > 20 && nowMs - s_lastRProfMs >= 1000) {
+			s_lastRProfMs = nowMs;
+			sceClibPrintf("[VITA-PROF] draws:%i surfs:%i leafs:%i verts:%i tris:%i feMs:%i rbMs:%i swapMs:%i\n",
+				backEnd.pc.c_shaders, backEnd.pc.c_surfaces, tr.pc.c_leafs, backEnd.pc.c_vertexes, backEnd.pc.c_indexes / 3, tr.frontEndMsec, g_vitaRbMs, g_vitaSwapMs);
+		}
+	}
+#endif
 	if (!r_speeds->integer) {
-#ifdef __vita__
+#if 0
 		static int s_lastRProfMs = 0;
 		int nowMs = ri.Milliseconds();
 		if (!backEnd.projection2D && backEnd.pc.c_shaders > 20 && nowMs - s_lastRProfMs >= 1000) {
@@ -93,13 +108,22 @@ static void R_IssueRenderCommands(qboolean runPerformanceCounters) {
 	cmdList->used = 0;
 
 	if (runPerformanceCounters) {
-		R_PerformanceCounters();
+		extern int g_vitaRbMs;
+                R_PerformanceCounters();
 	}
 
 	// actually start the commands going
 	if (!r_skipBackEnd->integer) {
 		// let it start on the new batch
-		RB_ExecuteRenderCommands(cmdList->cmds);
+		{
+#ifdef __vita__
+                int rbT0 = ri.Milliseconds();
+#endif
+                RB_ExecuteRenderCommands(cmdList->cmds);
+#ifdef __vita__
+                g_vitaRbMs = ri.Milliseconds() - rbT0;
+#endif
+        }
 	}
 }
 

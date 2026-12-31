@@ -899,7 +899,12 @@ static void Upload32(unsigned *data, int width, int height, qboolean mipmap, qbo
 		int miplevel;
 
 		miplevel = 0;
-		while (scaled_width > 1 || scaled_height > 1) {
+		#ifdef __vita__
+                qboolean vitaDxt = (internalFormat == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || internalFormat == GL_COMPRESSED_RGBA_S3TC_DXT5_EXT);
+                while (vitaDxt ? (scaled_width > 4 && scaled_height > 4) : (scaled_width > 1 || scaled_height > 1)) {
+#else
+                while (scaled_width > 1 || scaled_height > 1) {
+#endif
 			R_MipMap((byte *)scaledBuffer, scaled_width, scaled_height);
 			scaled_width >>= 1;
 			scaled_height >>= 1;

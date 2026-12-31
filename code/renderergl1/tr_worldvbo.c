@@ -32,12 +32,12 @@ static qboolean WVBO_InitProcs(void) {
 
 typedef struct { GLuint vbo; int numVerts; } wvboGroup_t;
 typedef struct wvboSurfRef_s {
-	const srfSurfaceFace_t *face;
+	const surfaceType_t *surf;
 	int group, numIndices;
 	unsigned short *indices;
 	struct wvboSurfRef_s *next;
 } wvboSurfRef_t;
-typedef struct { srfSurfaceFace_t *face; int shaderIndex; qboolean vertexLit; } wvboBuildItem_t;
+typedef struct { surfaceType_t *surf; int numVerts, numIdx, shaderIndex; qboolean vertexLit; } wvboBuildItem_t;
 
 cvar_t *r_worldVBO;
 static wvboGroup_t wvbo_groups[WVBO_MAXGROUPS];
@@ -54,11 +54,11 @@ static unsigned int WVBO_HashPtr(const void *p) {
 	return (unsigned int)(v & (WVBO_HASH_SIZE - 1));
 }
 
-static const wvboSurfRef_t *WVBO_FindRef(const srfSurfaceFace_t *face) {
+static const wvboSurfRef_t *WVBO_FindRef(const surfaceType_t *surf) {
 	const wvboSurfRef_t *r;
 	if (!wvbo_refs) return NULL;
-	for (r = wvbo_hash[WVBO_HashPtr(face)]; r != NULL; r = r->next)
-		if (r->face == face) return r;
+	for (r = wvbo_hash[WVBO_HashPtr(surf)]; r != NULL; r = r->next)
+		if (r->surf == surf) return r;
 	return NULL;
 }
 
@@ -113,76 +113,84 @@ void R_BuildWorldVBO(world_t *world) {
 	list = (wvboBuildItem_t *)ri.Malloc(world->numsurfaces * sizeof(wvboBuildItem_t));
 	for (i = 0; i < world->numsurfaces; i++) {
 		msurface_t *surf = &world->surfaces[i];
-		srfSurfaceFace_t *face;
-		if (!surf->data || *surf->data != SF_FACE || !WVBO_ShaderEligible(surf->shader)) continue;
-		face = (srfSurfaceFace_t *)surf->data;
-		if (face->numPoints <= 0 || face->numPoints > WVBO_GROUPVERTS || face->numIndices <= 0) continue;
-		list[numEligible].face = face;
-		list[numEligible].shaderIndex = surf->shader->index;
-		list[numEligible].vertexLit = (surf->shader->lightmapIndex == LIGHTMAP_BY_VERTEX || !surf->shader->stages[0]->bundle[1].image[0]);
-		numEligible++;
-	}
-	if (numEligible == 0) { ri.Free(list); return; }
-
-	qsort(list, numEligible, sizeof(wvboBuildItem_t), WVBO_Cmp);
-	wvbo_refs = (wvboSurfRef_t *)ri.Malloc(numEligible * sizeof(wvboSurfRef_t));
-	Com_Memset(wvbo_refs, 0, numEligible * sizeof(wvboSurfRef_t));
-	verts = (byte *)ri.Malloc(WVBO_GROUPVERTS * WVBO_STRIDE);
-
-	for (i = 0; i <= numEligible; i++) {
-		srfSurfaceFace_t *face = (i < numEligible) ? list[i].face : NULL;
-		const shaderStage_t *buildSt = (i < numEligible) ? tr.shaders[list[i].shaderIndex]->stages[0] : NULL;
-		if (groupVerts > 0 && (i == numEligible || (face && groupVerts + face->numPoints > WVBO_GROUPVERTS))) {
-			GLuint id = 0;
-			if (wvbo_numGroups >= WVBO_MAXGROUPS) break;
-			wvboGenBuffers(1, &id);
-			if (!id) { wvbo_failed = qtrue; break; }
-			wvboBindBuffer(GL_ARRAY_BUFFER, id);
-			wvboBufferData(GL_ARRAY_BUFFER, groupVerts * WVBO_STRIDE, verts, GL_STATIC_DRAW);
-			wvboBindBuffer(GL_ARRAY_BUFFER, 0);
-			wvbo_groups[wvbo_numGroups].vbo = id;
-			wvbo_groups[wvbo_numGroups].numVerts = groupVerts;
-			wvbo_numGroups++;
-			groupVerts = 0;
-		}
-		if (!face || groupVerts + face->numPoints > WVBO_GROUPVERTS) continue;
-		{
-			int v, n, base = groupVerts;
-			const int *srcIdx = (const int *)((byte *)face + face->ofsIndices);
-			unsigned short *dstIdx = (unsigned short *)ri.Hunk_Alloc(face->numIndices * sizeof(unsigned short), h_low);
-			wvboSurfRef_t *ref = &wvbo_refs[wvbo_numRefs++];
-			unsigned int h = WVBO_HashPtr(face);
-
-			for (v = 0; v < face->numPoints; v++) {
-				const float *p = face->points[v];
-				byte *dst = verts + (base + v) * WVBO_STRIDE;
-				const byte *c = (const byte *)&p[7];
-				byte *o = dst + WVBO_OFS_RGBA;
-				Com_Memcpy(dst, p, 3 * sizeof(float));
-				Com_Memcpy(dst + WVBO_OFS_ST, &p[3], 2 * sizeof(float));
-				Com_Memcpy(dst + WVBO_OFS_LM, &p[5], 2 * sizeof(float));
-				if (buildSt->rgbGen == CGEN_IDENTITY) {
-					o[0] = o[1] = o[2] = o[3] = 255;
-				} else if (buildSt->rgbGen == CGEN_IDENTITY_LIGHTING) {
-					o[0] = o[1] = o[2] = tr.identityLightByte; o[3] = 255;
-				} else if (list[i].vertexLit && !r_fullbright->integer) {
-					o[0] = (byte)((c[0] * 255) >> 8);
-					o[1] = (byte)((c[1] * 255) >> 8);
-					o[2] = (byte)((c[2] * 255) >> 8);
-					o[3] = c[3];
-				} else if (list[i].vertexLit) {
-					o[0] = o[1] = o[2] = 255; o[3] = c[3];
-				} else {
-					Com_Memcpy(o, c, 4);
-				}
-			}
-			for (n = 0; n < face->numIndices; n++) dstIdx[n] = (unsigned short)(base + srcIdx[n]);
-			ref->face = face; ref->group = wvbo_numGroups; ref->numIndices = face->numIndices; ref->indices = dstIdx;
-			ref->next = wvbo_hash[h]; wvbo_hash[h] = ref;
-			groupVerts += face->numPoints; resident++; totalVerts += face->numPoints; totalIdx += face->numIndices;
-		}
-	}
-	if (wvbo_numGroups > 0) {
+                int nv = 0, ni = 0;
+                if (!surf->data || !WVBO_ShaderEligible(surf->shader)) continue;
+                if (*surf->data == SF_FACE) { const srfSurfaceFace_t *f = (const srfSurfaceFace_t *)surf->data; nv = f->numPoints; ni = f->numIndices; }
+                else if (*surf->data == SF_TRIANGLES) { const srfTriangles_t *t = (const srfTriangles_t *)surf->data; nv = t->numVerts; ni = t->numIndexes; }
+                else if (*surf->data == SF_GRID) { const srfGridMesh_t *g = (const srfGridMesh_t *)surf->data; if (g->width >= 2 && g->height >= 2) { nv = g->width * g->height; ni = (g->width - 1) * (g->height - 1) * 6; } }
+                else continue;
+                if (nv <= 0 || nv > WVBO_GROUPVERTS || ni <= 0) continue;
+                list[numEligible].surf = surf->data; list[numEligible].numVerts = nv; list[numEligible].numIdx = ni;
+                list[numEligible].shaderIndex = surf->shader->index;
+                list[numEligible].vertexLit = (surf->shader->lightmapIndex == LIGHTMAP_BY_VERTEX || !surf->shader->stages[0]->bundle[1].image[0]);
+                numEligible++;
+        }
+        if (numEligible == 0) { ri.Free(list); return; }
+        qsort(list, numEligible, sizeof(wvboBuildItem_t), WVBO_Cmp);
+        wvbo_refs = (wvboSurfRef_t *)ri.Malloc(numEligible * sizeof(wvboSurfRef_t));
+        Com_Memset(wvbo_refs, 0, numEligible * sizeof(wvboSurfRef_t));
+        verts = (byte *)ri.Malloc(WVBO_GROUPVERTS * WVBO_STRIDE);
+        for (i = 0; i <= numEligible; i++) {
+                surfaceType_t *sd = (i < numEligible) ? list[i].surf : NULL;
+                int nv = (i < numEligible) ? list[i].numVerts : 0, ni = (i < numEligible) ? list[i].numIdx : 0;
+                const shaderStage_t *buildSt = (i < numEligible) ? tr.shaders[list[i].shaderIndex]->stages[0] : NULL;
+                if (groupVerts > 0 && (i == numEligible || (sd && groupVerts + nv > WVBO_GROUPVERTS))) {
+                        GLuint id = 0;
+                        if (wvbo_numGroups >= WVBO_MAXGROUPS) break;
+                        wvboGenBuffers(1, &id);
+                        if (!id) { wvbo_failed = qtrue; break; }
+                        wvboBindBuffer(GL_ARRAY_BUFFER, id);
+                        wvboBufferData(GL_ARRAY_BUFFER, groupVerts * WVBO_STRIDE, verts, GL_STATIC_DRAW);
+                        wvboBindBuffer(GL_ARRAY_BUFFER, 0);
+                        wvbo_groups[wvbo_numGroups].vbo = id;
+                        wvbo_groups[wvbo_numGroups].numVerts = groupVerts;
+                        wvbo_numGroups++; groupVerts = 0;
+                }
+                if (!sd || groupVerts + nv > WVBO_GROUPVERTS) continue;
+                {
+                        int v, n, base = groupVerts;
+                        unsigned short *dstIdx = (unsigned short *)ri.Hunk_Alloc(ni * sizeof(unsigned short), h_low);
+                        wvboSurfRef_t *ref = &wvbo_refs[wvbo_numRefs++];
+                        unsigned int h = WVBO_HashPtr(sd);
+                        for (v = 0; v < nv; v++) {
+                                byte *dst = verts + (base + v) * WVBO_STRIDE, *o = dst + WVBO_OFS_RGBA;
+                                const byte *c;
+                                if (*sd == SF_FACE) {
+                                        const float *p = ((const srfSurfaceFace_t *)sd)->points[v];
+                                        Com_Memcpy(dst, p, 3 * sizeof(float)); Com_Memcpy(dst + WVBO_OFS_ST, &p[3], 2 * sizeof(float)); Com_Memcpy(dst + WVBO_OFS_LM, &p[5], 2 * sizeof(float));
+                                        c = (const byte *)&p[7];
+                                } else {
+                                        const drawVert_t *dv = (*sd == SF_TRIANGLES) ? &((const srfTriangles_t *)sd)->verts[v] : &((const srfGridMesh_t *)sd)->verts[v];
+                                        Com_Memcpy(dst, dv->xyz, 3 * sizeof(float)); Com_Memcpy(dst + WVBO_OFS_ST, dv->st, 2 * sizeof(float)); Com_Memcpy(dst + WVBO_OFS_LM, dv->lightmap, 2 * sizeof(float));
+                                        c = dv->color;
+                                }
+                                if (buildSt->rgbGen == CGEN_IDENTITY) { o[0] = o[1] = o[2] = o[3] = 255; }
+                                else if (buildSt->rgbGen == CGEN_IDENTITY_LIGHTING) { o[0] = o[1] = o[2] = tr.identityLightByte; o[3] = 255; }
+                                else if (list[i].vertexLit && !r_fullbright->integer) { o[0] = (byte)((c[0] * 255) >> 8); o[1] = (byte)((c[1] * 255) >> 8); o[2] = (byte)((c[2] * 255) >> 8); o[3] = c[3]; }
+                                else if (list[i].vertexLit) { o[0] = o[1] = o[2] = 255; o[3] = c[3]; }
+                                else { Com_Memcpy(o, c, 4); }
+                        }
+                        if (*sd == SF_FACE) {
+                                const int *srcIdx = (const int *)((const byte *)sd + ((const srfSurfaceFace_t *)sd)->ofsIndices);
+                                for (n = 0; n < ni; n++) dstIdx[n] = (unsigned short)(base + srcIdx[n]);
+                        } else if (*sd == SF_TRIANGLES) {
+                                const int *srcIdx = ((const srfTriangles_t *)sd)->indexes;
+                                for (n = 0; n < ni; n++) dstIdx[n] = (unsigned short)(base + srcIdx[n]);
+                        } else {
+                                const srfGridMesh_t *g = (const srfGridMesh_t *)sd;
+                                int gy, gx, k = 0;
+                                for (gy = 0; gy < g->height - 1; gy++) for (gx = 0; gx < g->width - 1; gx++) {
+                                        int v1 = base + gy * g->width + gx + 1, v2 = v1 - 1, v3 = v2 + g->width, v4 = v3 + 1;
+                                        dstIdx[k++] = (unsigned short)v2; dstIdx[k++] = (unsigned short)v3; dstIdx[k++] = (unsigned short)v1;
+                                        dstIdx[k++] = (unsigned short)v1; dstIdx[k++] = (unsigned short)v3; dstIdx[k++] = (unsigned short)v4;
+                                }
+                        }
+                        ref->surf = sd; ref->group = wvbo_numGroups; ref->numIndices = ni; ref->indices = dstIdx;
+                        ref->next = wvbo_hash[h]; wvbo_hash[h] = ref;
+                        groupVerts += nv; resident++; totalVerts += nv; totalIdx += ni;
+                }
+        }
+        if (wvbo_numGroups > 0) {
 		wvboGenBuffers(1, &wvbo_ibo);
 		if (wvbo_ibo) {
 			wvboBindBuffer(GL_ELEMENT_ARRAY_BUFFER, wvbo_ibo);
@@ -201,8 +209,8 @@ qboolean R_WorldVBO_Surface(surfaceType_t *surface, shader_t *shader, int fogNum
 	const wvboSurfRef_t *ref;
 	(void)shader;
 	if (!r_worldVBO || !r_worldVBO->integer || wvbo_failed || wvbo_numGroups == 0) return qfalse;
-	if (!surface || *surface != SF_FACE || fogNum != 0 || dlighted != 0) return qfalse;
-	ref = WVBO_FindRef((const srfSurfaceFace_t *)surface);
+	if (!surface || (*surface != SF_FACE && *surface != SF_TRIANGLES && *surface != SF_GRID) || fogNum != 0 || dlighted != 0) return qfalse;
+	ref = WVBO_FindRef(surface);
 	if (!ref || wvbo_numIdx + ref->numIndices > WVBO_MAXIDX) return qfalse;
 	if (wvbo_curGroup >= 0 && wvbo_curGroup != ref->group) return qfalse;
 	wvbo_curGroup = ref->group;

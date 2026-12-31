@@ -61,7 +61,7 @@ void GLimp_Init(qboolean fixedFunction) {
 	glConfig.colorBits = 32; glConfig.depthBits = 24; glConfig.stencilBits = 8;
 	glConfig.isFullscreen = qtrue; glConfig.stereoEnabled = qfalse; glConfig.smpActive = qfalse;
 	glConfig.driverType = GLDRV_ICD; glConfig.hardwareType = GLHW_GENERIC;
-	glConfig.textureCompression = TC_NONE; glConfig.maxTextureSize = 2048; glConfig.numTextureUnits = 2;
+	glConfig.textureCompression = TC_S3TC_ARB; glConfig.maxTextureSize = 2048; glConfig.numTextureUnits = 2;
 	Q_strncpyz(glConfig.vendor_string, (const char *)qglGetString(GL_VENDOR), sizeof(glConfig.vendor_string));
 	Q_strncpyz(glConfig.renderer_string, (const char *)qglGetString(GL_RENDERER), sizeof(glConfig.renderer_string));
 	Q_strncpyz(glConfig.version_string, (const char *)qglGetString(GL_VERSION), sizeof(glConfig.version_string));
@@ -69,7 +69,7 @@ void GLimp_Init(qboolean fixedFunction) {
 	qglClearColor(0.0f, 0.0f, 0.0f, 1.0f); qglClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_FALSE);
 }
 void GLimp_Shutdown(void) {}
-void GLimp_EndFrame(void) { qboolean vsync = (r_swapInterval && r_swapInterval->integer) || backEnd.projection2D; vglSwapBuffers(vsync ? GL_TRUE : GL_FALSE); }
+void GLimp_EndFrame(void) { qboolean vsync = (r_swapInterval && r_swapInterval->integer) || backEnd.projection2D; int swT0 = Sys_Milliseconds(); vglSwapBuffers(vsync ? GL_TRUE : GL_FALSE); { extern int g_vitaSwapMs; g_vitaSwapMs = Sys_Milliseconds() - swT0; } }
 void GLimp_SetGamma(unsigned char red[256], unsigned char green[256], unsigned char blue[256]) { (void)red; (void)green; (void)blue; }
 void GLimp_Minimize(void) {}
 void GLimp_LogComment(const char *comment) { (void)comment; }

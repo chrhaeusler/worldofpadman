@@ -229,7 +229,11 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 	{&cg_drawTimer, "cg_drawTimer", "0", CVAR_ARCHIVE},
 	{&cg_drawFPS, "cg_drawFPS", "0", CVAR_ARCHIVE},
 	{&cg_drawSnapshot, "cg_drawSnapshot", "0", CVAR_ARCHIVE},
+	#ifdef __vita__
+	{&cg_draw3dIcons, "cg_draw3dIcons", "0", CVAR_ARCHIVE},
+#else
 	{&cg_draw3dIcons, "cg_draw3dIcons", "1", CVAR_ARCHIVE},
+#endif
 	{&cg_mapInfoTime, "cg_mapinfotime", "8000", CVAR_ARCHIVE},
 	{&cg_showMapInfo, "cg_showmapinfo", "1", CVAR_ARCHIVE},
 	{&cg_drawAmmoWarning, "cg_drawAmmoWarning", "1", CVAR_ARCHIVE},
@@ -280,7 +284,11 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 	{&cg_teamChatHeight, "cg_teamChatHeight", "0", CVAR_ARCHIVE},
 	{&cg_forceModel, "cg_forceModel", "0", CVAR_ARCHIVE},
 	{&cg_predictItems, "cg_predictItems", "1", CVAR_ARCHIVE},
+	#ifdef __vita__
+	{&cg_deferPlayers, "cg_deferPlayers", "0", CVAR_ARCHIVE},
+#else
 	{&cg_deferPlayers, "cg_deferPlayers", "1", CVAR_ARCHIVE},
+#endif
 	{&cg_drawTeamOverlay, "cg_drawTeamOverlay", "1", CVAR_ARCHIVE},
 	{&cg_teamOverlayUserinfo, "teamoverlay", "0", CVAR_ROM | CVAR_USERINFO},
 	{&cg_stats, "cg_stats", "0", 0},
