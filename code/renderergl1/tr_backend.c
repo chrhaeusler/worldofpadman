@@ -530,7 +530,9 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 		if (drawSurf->sort == oldSort) {
 #endif
 			// fast path, same as previous sort
-			rb_surfaceTable[*drawSurf->surface](drawSurf->surface);
+			if (oldEntityNum != REFENTITYNUM_WORLD || !R_WorldVBO_Surface(drawSurf->surface, oldShader, oldFogNum, oldDlighted)) {
+				rb_surfaceTable[*drawSurf->surface](drawSurf->surface);
+			}
 			continue;
 		}
 		oldSort = drawSurf->sort;
@@ -540,7 +542,7 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 		qboolean canViewMerge = qfalse;
 		if (shader != NULL && shader == oldShader && fogNum == oldFogNum && !dlighted && !oldDlighted &&
 			entityNum != oldEntityNum && !shader->entityMergable && !shader->needsNormal && !shader->numDeforms &&
-			!oldDepthRange && tess.numVertexes != 0 && !(tess.numVertexes > (SHADER_MAX_VERTEXES - 128))) {
+			!oldDepthRange && tess.numVertexes != 0 && tess.numVertexes <= (SHADER_MAX_VERTEXES - 64) && tess.numIndexes <= (SHADER_MAX_INDEXES - 192)) {
 			const trRefEntity_t *nextEnt = (entityNum == REFENTITYNUM_WORLD) ? &tr.worldEntity : &backEnd.refdef.entities[entityNum];
 			if (!(nextEnt->e.renderfx & RF_DEPTHHACK) && nextEnt->e.shaderTime == 0.0f &&
 				(oldEntityNum == REFENTITYNUM_WORLD || backEnd.currentEntity->e.shaderTime == 0.0f)) {
@@ -555,6 +557,7 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 							   (entityNum != oldEntityNum && !shader->entityMergable))) {
 #endif
 			if (oldShader != NULL) {
+				R_WorldVBO_Flush(oldShader);
 				RB_EndSurface();
 			}
 			RB_BeginSurface(shader, fogNum);
@@ -677,6 +680,7 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 		}
 
 		// add the triangles for this surface
+		if (entityNum != REFENTITYNUM_WORLD || !R_WorldVBO_Surface(drawSurf->surface, shader, fogNum, dlighted)) {
 #ifdef __vita__
 		{
 			int vStart = tess.numVertexes;
@@ -695,12 +699,14 @@ static void RB_RenderDrawSurfList(drawSurf_t *drawSurfs, int numDrawSurfs) {
 #else
 		rb_surfaceTable[*drawSurf->surface](drawSurf->surface);
 #endif
+		}
 	}
 
 	backEnd.refdef.floatTime = originalTime;
 
 	// draw the contents of the last shader batch
 	if (oldShader != NULL) {
+		R_WorldVBO_Flush(oldShader);
 		RB_EndSurface();
 	}
 

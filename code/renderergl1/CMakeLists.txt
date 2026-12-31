@@ -22,6 +22,7 @@ set(SRCS
 	tr_sky.c
 	tr_surface.c
 	tr_world.c
+	tr_worldvbo.c
 	../renderercommon/tr_font.c
 	../renderercommon/tr_image_bmp.c
 	../renderercommon/tr_image_jpg.c

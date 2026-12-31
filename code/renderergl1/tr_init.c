@@ -1017,6 +1017,7 @@ static void R_Register(void) {
 	r_flares = ri.Cvar_Get("r_flares", "1", CVAR_ARCHIVE);
 #endif
 	r_znear = ri.Cvar_Get("r_znear", "4", CVAR_CHEAT);
+	r_worldVBO = ri.Cvar_Get("r_worldVBO", "1", CVAR_ARCHIVE | CVAR_LATCH);
 	ri.Cvar_CheckRange(r_znear, 0.001f, 200, qfalse);
 	r_zproj = ri.Cvar_Get("r_zproj", "64", CVAR_ARCHIVE);
 	r_stereoSeparation = ri.Cvar_Get("r_stereoSeparation", "64", CVAR_ARCHIVE);

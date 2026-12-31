@@ -26,6 +26,7 @@ static void APIENTRY stub_MultiTexCoord2f(GLenum t, GLfloat s, GLfloat u) { (voi
 void GLimp_Init(qboolean fixedFunction) {
 	(void)fixedFunction;
 	ri.Printf(PRINT_ALL, "Initializing vitaGL (960x544)...\n");
+	vglSetParamBufferSize(6 * 1024 * 1024);
 	vglInitExtended(0, 960, 544, 0x1800000, SCE_GXM_MULTISAMPLE_NONE);
 	vglUseExtraMem(GL_TRUE);
 	ri.Malloc = (void *(*)(int))malloc;

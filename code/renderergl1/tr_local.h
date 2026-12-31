@@ -1239,6 +1239,11 @@ WORLD MAP
 
 void R_AddBrushModelSurfaces(trRefEntity_t *e);
 void R_AddWorldSurfaces(void);
+extern cvar_t *r_worldVBO;
+void R_BuildWorldVBO(world_t *world);
+void R_WorldVBO_Clear(void);
+qboolean R_WorldVBO_Surface(surfaceType_t *surface, shader_t *shader, int fogNum, int dlighted);
+void R_WorldVBO_Flush(shader_t *shader);
 qboolean R_inPVS(const vec3_t p1, const vec3_t p2);
 
 /*

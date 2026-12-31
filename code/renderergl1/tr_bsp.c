@@ -1930,6 +1930,7 @@ void RE_LoadWorldMap(const char *name) {
 
 	// only set tr.world now that we know the entire level has loaded properly
 	tr.world = &s_worldData;
+	R_BuildWorldVBO(&s_worldData);
 
 	ri.FS_FreeFile(buffer.v);
 }
