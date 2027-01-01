@@ -2102,6 +2102,11 @@ static const char *FindShaderInShaderText(const char *shadername) {
 				return p;
 		}
 	}
+#if defined(__vita__) || defined(__WIIU__)
+	if (s_shaderText) {
+		return NULL;
+	}
+#endif
 
 	p = s_shaderText;
 

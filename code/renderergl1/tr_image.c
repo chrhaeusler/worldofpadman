@@ -899,11 +899,10 @@ static void Upload32(unsigned *data, int width, int height, qboolean mipmap, qbo
 		int miplevel;
 
 		miplevel = 0;
-		#ifdef __vita__
-                qboolean vitaDxt = (internalFormat == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || internalFormat == GL_COMPRESSED_RGBA_S3TC_DXT5_EXT);
-                while (vitaDxt ? (scaled_width > 4 && scaled_height > 4) : (scaled_width > 1 || scaled_height > 1)) {
+#if defined(__vita__) || defined(__WIIU__)
+		while (scaled_width > 4 && scaled_height > 4) {
 #else
-                while (scaled_width > 1 || scaled_height > 1) {
+		while (scaled_width > 1 || scaled_height > 1) {
 #endif
 			R_MipMap((byte *)scaledBuffer, scaled_width, scaled_height);
 			scaled_width >>= 1;
@@ -948,7 +947,9 @@ done:
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	}
 
+#ifndef __vita__
 	GL_CheckErrors();
+#endif
 
 #endif
 	if (formatBuffer != 0)
@@ -1247,6 +1248,7 @@ extern void WHBLogPrintf(const char *fmt, ...);
 	Com_sprintf(path, sizeof(path), "fs:/vol/external01/wop/%s/texcache.bin", game);
 #endif
 	s_sdFile = fopen(path, "r+b");
+	if (s_sdFile) setvbuf(s_sdFile, NULL, _IOFBF, 65536);
 	if (!s_sdFile || fread(hdr, sizeof(int), 2, s_sdFile) != 2 || (unsigned int)hdr[0] != WIIU_SD_MAGIC || hdr[1] != 2) {
 		if (s_sdFile) fclose(s_sdFile);
 		s_sdFile = fopen(path, "w+b");
@@ -1282,8 +1284,13 @@ static byte *WiiU_SdPackLoad(const char *n, int *w, int *h) {
 			if (!zb || fread(zb, 1, (size_t)e->compSz, s_sdFile) != (size_t)e->compSz || uncompress((Bytef *)p16, &dl, zb, (uLong)e->compSz) != Z_OK || dl != (uLongf)rawSz) { if (zb) free(zb); free(p16); ri.Free(rgba); return NULL; }
 			free(zb);
 		} else if (fread(p16, 1, rawSz, s_sdFile) != rawSz) { free(p16); ri.Free(rgba); return NULL; }
-		if (e->fmt == 1) for (k = 0; k < px; k++) { uint16_t v = p16[k]; rgba[k*4]=((v>>11)&31)*255/31; rgba[k*4+1]=((v>>5)&63)*255/63; rgba[k*4+2]=(v&31)*255/31; rgba[k*4+3]=255; }
-		else for (k = 0; k < px; k++) { uint16_t v = p16[k]; rgba[k*4]=((v>>12)&15)*17; rgba[k*4+1]=((v>>8)&15)*17; rgba[k*4+2]=((v>>4)&15)*17; rgba[k*4+3]=(v&15)*17; }
+		{
+			static byte lut5[32], lut6[64], lutInit = 0;
+			uint32_t *dst32 = (uint32_t *)rgba;
+			if (!lutInit) { int j; for (j = 0; j < 32; j++) lut5[j] = (byte)((j * 255 + 15) / 31); for (j = 0; j < 64; j++) lut6[j] = (byte)((j * 255 + 31) / 63); lutInit = 1; }
+			if (e->fmt == 1) for (k = 0; k < px; k++) { uint16_t v = p16[k]; dst32[k] = (uint32_t)lut5[(v >> 11) & 31] | ((uint32_t)lut6[(v >> 5) & 63] << 8) | ((uint32_t)lut5[v & 31] << 16) | 0xFF000000u; }
+			else for (k = 0; k < px; k++) { uint16_t v = p16[k]; dst32[k] = ((uint32_t)((v >> 12) & 15) * 17u) | (((uint32_t)((v >> 8) & 15) * 17u) << 8) | (((uint32_t)((v >> 4) & 15) * 17u) << 16) | (((uint32_t)(v & 15) * 17u) << 24); }
+		}
 		free(p16); *w = e->width; *h = e->height; return rgba;
 	}
 	return NULL;
