@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
 	Cvar_Set("r_swapInterval", "0");
 	{ extern void IN_Init(void *); IN_Init(NULL); }
 	Cvar_Set("vm_game", "0"); Cvar_Set("vm_cgame", "0"); Cvar_Set("vm_ui", "0"); Cvar_Set("r_texturebits", "0");
-	{ SceAppUtilInitParam ip; SceAppUtilBootParam bp; char uname[SCE_SYSTEM_PARAM_USERNAME_MAXSIZE]; memset(&ip, 0, sizeof(ip)); memset(&bp, 0, sizeof(bp)); memset(uname, 0, sizeof(uname)); sceAppUtilInit(&ip, &bp); if (sceAppUtilSystemParamGetString(SCE_SYSTEM_PARAM_ID_USERNAME, (SceChar8 *)uname, sizeof(uname)) >= 0 && uname[0]) Cvar_Set("name", uname); else if (!Q_stricmp(Cvar_VariableString("name"), "UnnamedPlayer")) Cvar_Set("name", "Vita-Player"); }
+	{ SceAppUtilInitParam ip; SceAppUtilBootParam bp; char uname[SCE_SYSTEM_PARAM_USERNAME_MAXSIZE]; memset(&ip, 0, sizeof(ip)); memset(&bp, 0, sizeof(bp)); memset(uname, 0, sizeof(uname)); sceAppUtilInit(&ip, &bp); if (!Q_stricmp(Cvar_VariableString("name"), "UnnamedPlayer")) { if (sceAppUtilSystemParamGetString(SCE_SYSTEM_PARAM_ID_USERNAME, (SceChar8 *)uname, sizeof(uname)) >= 0 && uname[0]) Cvar_Set("name", uname); else Cvar_Set("name", "Vita-Player"); } }
 	NET_Init();
 	while (1) Com_Frame();
 	Sys_Quit(); return 0;
