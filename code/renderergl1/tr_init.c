@@ -1193,6 +1193,9 @@ void R_Init(void) {
 	{
 		extern backEndData_t *backEndDataPtr[VITA_SMP_FRAMES];
 		int smpIdx;
+		Vita_SyncRenderThread();
+		g_vitaActiveBackEnd = 0;
+		g_vitaRendBackEnd = 0;
 		for (smpIdx = 0; smpIdx < VITA_SMP_FRAMES; smpIdx++) {
 			ptr = ri.Hunk_Alloc(sizeof(*backEndDataPtr[smpIdx]) + sizeof(srfPoly_t) * max_polys + sizeof(polyVert_t) * max_polyverts, h_low);
 			backEndDataPtr[smpIdx] = (backEndData_t *)ptr;
