@@ -1137,14 +1137,23 @@ void R_Init(void) {
 	// clear all our internal state
 	Com_Memset(&tr, 0, sizeof(tr));
 	Com_Memset(&backEnd, 0, sizeof(backEnd));
+#ifdef __vita__
+	Com_Memset(tessArray, 0, sizeof(tessArray));
+#else
 	Com_Memset(&tess, 0, sizeof(tess));
+#endif
 
 	//	Swap_Init();
 
 	if ((intptr_t)tess.xyz & 15) {
 		ri.Printf(PRINT_WARNING, "tess.xyz not 16 byte aligned\n");
 	}
+#ifdef __vita__
+	Com_Memset(tessArray[0].constantColor255, 255, sizeof(tessArray[0].constantColor255));
+	Com_Memset(tessArray[1].constantColor255, 255, sizeof(tessArray[1].constantColor255));
+#else
 	Com_Memset(tess.constantColor255, 255, sizeof(tess.constantColor255));
+#endif
 
 	//
 	// init function tables
@@ -1180,11 +1189,25 @@ void R_Init(void) {
 	if (max_polyverts < MAX_POLYVERTS)
 		max_polyverts = MAX_POLYVERTS;
 
+#ifdef __vita__
+	{
+		extern backEndData_t *backEndDataPtr[VITA_SMP_FRAMES];
+		int smpIdx;
+		for (smpIdx = 0; smpIdx < VITA_SMP_FRAMES; smpIdx++) {
+			ptr = ri.Hunk_Alloc(sizeof(*backEndDataPtr[smpIdx]) + sizeof(srfPoly_t) * max_polys + sizeof(polyVert_t) * max_polyverts, h_low);
+			backEndDataPtr[smpIdx] = (backEndData_t *)ptr;
+			backEndDataPtr[smpIdx]->polys = (srfPoly_t *)((char *)ptr + sizeof(*backEndDataPtr[smpIdx]));
+			backEndDataPtr[smpIdx]->polyVerts = (polyVert_t *)((char *)ptr + sizeof(*backEndDataPtr[smpIdx]) + sizeof(srfPoly_t) * max_polys);
+		}
+		backEndData = backEndDataPtr[0];
+	}
+#else
 	ptr =
 		ri.Hunk_Alloc(sizeof(*backEndData) + sizeof(srfPoly_t) * max_polys + sizeof(polyVert_t) * max_polyverts, h_low);
 	backEndData = (backEndData_t *)ptr;
 	backEndData->polys = (srfPoly_t *)((char *)ptr + sizeof(*backEndData));
 	backEndData->polyVerts = (polyVert_t *)((char *)ptr + sizeof(*backEndData) + sizeof(srfPoly_t) * max_polys);
+#endif
 	R_InitNextFrame();
 
 	InitOpenGL();

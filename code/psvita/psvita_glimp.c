@@ -23,12 +23,33 @@ static void APIENTRY stub_ClipPlane(GLenum p, const GLdouble *e) { (void)p; (voi
 static void APIENTRY stub_Color4ubv(const GLubyte *v) { glColor4ub(v[0], v[1], v[2], v[3]); }
 static void APIENTRY stub_MultiTexCoord2f(GLenum t, GLfloat s, GLfloat u) { (void)t; glTexCoord2f(s, u); }
 
+int g_vitaActiveBackEnd = 0;
+int g_vitaRendBackEnd = 0;
+SceUID g_vitaRendThreadId = -1;
+SceUID g_vitaRendMutexIn = -1;
+SceUID g_vitaRendMutexOut = -1;
+static qboolean s_vitaGlInited = qfalse;
+extern int Vita_RenderThread(unsigned int argc, void *argv);
+
+void Vita_SyncRenderThread(void) {
+	if (g_vitaRendMutexOut >= 0 && sceKernelGetThreadId() != g_vitaRendThreadId) {
+		sceKernelWaitSema(g_vitaRendMutexOut, 1, NULL);
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	}
+}
+
 void GLimp_Init(qboolean fixedFunction) {
 	(void)fixedFunction;
-	ri.Printf(PRINT_ALL, "Initializing vitaGL (960x544)...\n");
-	vglSetParamBufferSize(6 * 1024 * 1024);
-	vglInitExtended(0, 960, 544, 0x1800000, SCE_GXM_MULTISAMPLE_NONE);
-	vglUseExtraMem(GL_TRUE);
+	if (!s_vitaGlInited) {
+		ri.Printf(PRINT_ALL, "Initializing vitaGL SMP (960x544)...\n");
+		g_vitaRendMutexIn = sceKernelCreateSema("wop_rend_in", 0, 0, 1, NULL);
+		g_vitaRendMutexOut = sceKernelCreateSema("wop_rend_out", 0, 0, 1, NULL);
+		SceUID thid = sceKernelCreateThread("WoPRenderThread", Vita_RenderThread, 0x10000102, 0x40000, 0, SCE_KERNEL_CPU_MASK_USER_2, NULL);
+		sceKernelStartThread(thid, 0, NULL);
+		sceKernelWaitSema(g_vitaRendMutexOut, 1, NULL);
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+		s_vitaGlInited = qtrue;
+	}
 	ri.Malloc = (void *(*)(int))malloc;
 	ri.Free = free;
 	qglAlphaFunc = glAlphaFunc; qglArrayElement = stub_ArrayElement; qglBegin = glBegin;

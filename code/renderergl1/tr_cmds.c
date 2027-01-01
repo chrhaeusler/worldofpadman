@@ -25,6 +25,28 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #ifdef __vita__
 #include <psp2/kernel/clib.h>
+#include <vitaGL.h>
+backEndData_t *backEndDataPtr[VITA_SMP_FRAMES];
+int Vita_RenderThread(unsigned int argc, void *argv) {
+	(void)argc; (void)argv;
+	g_vitaRendThreadId = sceKernelGetThreadId();
+	vglSetParamBufferSize(6 * 1024 * 1024);
+	vglInitExtended(0, 960, 544, 0x1800000, SCE_GXM_MULTISAMPLE_NONE);
+	vglUseExtraMem(GL_TRUE);
+	sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	for (;;) {
+		sceKernelWaitSema(g_vitaRendMutexIn, 1, NULL);
+		{
+			renderCommandList_t *cmdList = &backEndDataPtr[g_vitaRendBackEnd]->commands;
+			int rbT0 = ri.Milliseconds();
+			RB_ExecuteRenderCommands(cmdList->cmds);
+			g_vitaRbMs = ri.Milliseconds() - rbT0;
+		}
+		g_vitaRendBackEnd ^= 1;
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	}
+	return 0;
+}
 #endif
 
 /*
@@ -107,24 +129,29 @@ static void R_IssueRenderCommands(qboolean runPerformanceCounters) {
 	// clear it out, in case this is a sync and not a buffer flip
 	cmdList->used = 0;
 
+#ifdef __vita__
+	sceKernelWaitSema(g_vitaRendMutexOut, 1, NULL);
+#endif
+
 	if (runPerformanceCounters) {
-		extern int g_vitaRbMs;
-                R_PerformanceCounters();
+		R_PerformanceCounters();
 	}
 
+#ifdef __vita__
+	if (!r_skipBackEnd->integer) {
+		sceKernelSignalSema(g_vitaRendMutexIn, 1);
+		g_vitaActiveBackEnd ^= 1;
+		backEndData = backEndDataPtr[g_vitaActiveBackEnd];
+	} else {
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	}
+#else
 	// actually start the commands going
 	if (!r_skipBackEnd->integer) {
 		// let it start on the new batch
-		{
-#ifdef __vita__
-                int rbT0 = ri.Milliseconds();
-#endif
-                RB_ExecuteRenderCommands(cmdList->cmds);
-#ifdef __vita__
-                g_vitaRbMs = ri.Milliseconds() - rbT0;
-#endif
-        }
+		RB_ExecuteRenderCommands(cmdList->cmds);
 	}
+#endif
 }
 
 /*

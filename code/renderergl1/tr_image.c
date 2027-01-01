@@ -969,6 +969,9 @@ This is the only way any image_t are created
 image_t *R_CreateImage(const char *name, byte *pic, int width, int height, imgType_t type, imgFlags_t flags,
 					   int internalFormat) {
 	image_t *image;
+#ifdef __vita__
+	Vita_SyncRenderThread();
+#endif
 	qboolean isLightmap = qfalse;
 	long hash;
 	int glWrapClampMode;

@@ -199,7 +199,11 @@ SURFACE SHADERS
 =============================================================
 */
 
+#ifdef __vita__
+shaderCommands_t tessArray[VITA_SMP_FRAMES];
+#else
 shaderCommands_t tess;
+#endif
 static qboolean setArraysOnce;
 
 /*
