@@ -34,7 +34,7 @@ void CG_LimitCvars(void) {
 	}
 
 	i = CG_GetCvarInt("com_maxfps");
-	if (i < 20) {
+	if (i > 0 && i < 20) {
 		i = 20;
 		trap_Cvar_Set("com_maxfps", "20");
 	} else if (i > 250) {

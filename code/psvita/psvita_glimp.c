@@ -90,7 +90,14 @@ void GLimp_Init(qboolean fixedFunction) {
 	qglClearColor(0.0f, 0.0f, 0.0f, 1.0f); qglClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_FALSE);
 }
 void GLimp_Shutdown(void) {}
-void GLimp_EndFrame(void) { qboolean vsync = (r_swapInterval && r_swapInterval->integer) || backEnd.projection2D; int swT0 = Sys_Milliseconds(); vglSwapBuffers(vsync ? GL_TRUE : GL_FALSE); { extern int g_vitaSwapMs; g_vitaSwapMs = Sys_Milliseconds() - swT0; } }
+void GLimp_EndFrame(void) {
+	/* Only force VSync in 2D-only screens (menus/loading); in-game frames end with 2D HUD draws (projection2D=1)
+	   and would otherwise quantize 34-49ms frames down to a hard 20.0 FPS VBlank lock. */
+	qboolean vsync = (r_swapInterval && r_swapInterval->integer != 0);
+	int swT0 = Sys_Milliseconds();
+	vglSwapBuffers(vsync ? GL_TRUE : GL_FALSE);
+	{ extern int g_vitaSwapMs; g_vitaSwapMs = Sys_Milliseconds() - swT0; }
+}
 void GLimp_SetGamma(unsigned char red[256], unsigned char green[256], unsigned char blue[256]) { (void)red; (void)green; (void)blue; }
 void GLimp_Minimize(void) {}
 void GLimp_LogComment(const char *comment) { (void)comment; }
