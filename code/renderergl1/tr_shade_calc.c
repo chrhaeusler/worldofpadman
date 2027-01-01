@@ -869,6 +869,18 @@ void RB_CalcEnvironmentTexCoords(float *st) {
 */
 void RB_CalcTurbulentTexCoords(const waveForm_t *wf, float *st) {
 	int i;
+#ifdef __vita__
+	const float nowScaled = (float)(wf->phase + tess.shaderTime * wf->frequency) * (float)FUNCTABLE_SIZE;
+	const float scale = (1.0f / 1024.0f) * (float)FUNCTABLE_SIZE;
+	const float amp = wf->amplitude;
+	const float *xyz = tess.xyz[0];
+	for (i = 0; i < tess.numVertexes; i++, st += 2, xyz += 4) {
+		int idx0 = (int)((xyz[0] + xyz[2]) * scale + nowScaled) & FUNCTABLE_MASK;
+		int idx1 = (int)(xyz[1] * scale + nowScaled) & FUNCTABLE_MASK;
+		st[0] += tr.sinTable[idx0] * amp;
+		st[1] += tr.sinTable[idx1] * amp;
+	}
+#else
 	double now;
 
 	now = (wf->phase + tess.shaderTime * wf->frequency);
@@ -887,6 +899,7 @@ void RB_CalcTurbulentTexCoords(const waveForm_t *wf, float *st) {
 			tr.sinTable[((int64_t)((tess.xyz[i][1] * 1.0 / 128 * 0.125 + now) * FUNCTABLE_SIZE)) & (FUNCTABLE_MASK)] *
 				wf->amplitude;
 	}
+#endif
 }
 
 /*
@@ -1077,7 +1090,61 @@ static void RB_CalcDiffuseColor_scalar(unsigned char *colors) {
 	}
 }
 
+#if defined(__vita__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+static void RB_CalcDiffuseColor_neon(unsigned char *colors) {
+	int i = 0, numVertexes = tess.numVertexes;
+	const trRefEntity_t *ent = backEnd.currentEntity;
+	const float *normal = tess.normal[0];
+	float32x4_t vLightX = vdupq_n_f32(ent->lightDir[0]);
+	float32x4_t vLightY = vdupq_n_f32(ent->lightDir[1]);
+	float32x4_t vLightZ = vdupq_n_f32(ent->lightDir[2]);
+	float32x4_t vAmbR = vdupq_n_f32(ent->ambientLight[0]);
+	float32x4_t vAmbG = vdupq_n_f32(ent->ambientLight[1]);
+	float32x4_t vAmbB = vdupq_n_f32(ent->ambientLight[2]);
+	float32x4_t vDirR = vdupq_n_f32(ent->directedLight[0]);
+	float32x4_t vDirG = vdupq_n_f32(ent->directedLight[1]);
+	float32x4_t vDirB = vdupq_n_f32(ent->directedLight[2]);
+	float32x4_t vZero = vdupq_n_f32(0.0f);
+	uint8x8x4_t rgba;
+	rgba.val[3] = vdup_n_u8(255);
+	for (; i + 4 <= numVertexes; i += 4, normal += 16) {
+		float32x4x4_t n = vld4q_f32(normal);
+		float32x4_t inc = vmlaq_f32(vmlaq_f32(vmulq_f32(n.val[0], vLightX), n.val[1], vLightY), n.val[2], vLightZ);
+		inc = vmaxq_f32(inc, vZero);
+		uint32x4_t r32 = vcvtq_u32_f32(vmlaq_f32(vAmbR, inc, vDirR));
+		uint32x4_t g32 = vcvtq_u32_f32(vmlaq_f32(vAmbG, inc, vDirG));
+		uint32x4_t b32 = vcvtq_u32_f32(vmlaq_f32(vAmbB, inc, vDirB));
+		uint8x8_t r8 = vqmovn_u16(vcombine_u16(vqmovn_u32(r32), vqmovn_u32(r32)));
+		uint8x8_t g8 = vqmovn_u16(vcombine_u16(vqmovn_u32(g32), vqmovn_u32(g32)));
+		uint8x8_t b8 = vqmovn_u16(vcombine_u16(vqmovn_u32(b32), vqmovn_u32(b32)));
+		rgba.val[0] = r8; rgba.val[1] = g8; rgba.val[2] = b8;
+		uint8_t tmp[32];
+		vst4_u8(tmp, rgba);
+		*(uint32_t *)&colors[(i + 0) * 4] = *(uint32_t *)&tmp[0];
+		*(uint32_t *)&colors[(i + 1) * 4] = *(uint32_t *)&tmp[4];
+		*(uint32_t *)&colors[(i + 2) * 4] = *(uint32_t *)&tmp[8];
+		*(uint32_t *)&colors[(i + 3) * 4] = *(uint32_t *)&tmp[12];
+	}
+	for (; i < numVertexes; i++, normal += 4) {
+		float inc = DotProduct(normal, ent->lightDir);
+		if (inc <= 0) { *(int *)&colors[i * 4] = ent->ambientLightInt; continue; }
+		int r = ri.ftol(ent->ambientLight[0] + inc * ent->directedLight[0]);
+		int g = ri.ftol(ent->ambientLight[1] + inc * ent->directedLight[1]);
+		int b = ri.ftol(ent->ambientLight[2] + inc * ent->directedLight[2]);
+		colors[i * 4 + 0] = r > 255 ? 255 : r;
+		colors[i * 4 + 1] = g > 255 ? 255 : g;
+		colors[i * 4 + 2] = b > 255 ? 255 : b;
+		colors[i * 4 + 3] = 255;
+	}
+}
+#endif
+
 void RB_CalcDiffuseColor(unsigned char *colors) {
+#if defined(__vita__) && defined(__ARM_NEON)
+	RB_CalcDiffuseColor_neon(colors);
+	return;
+#endif
 #if idppc_altivec
 	if (com_altivec->integer) {
 		// must be in a separate translation unit or G3 systems will crash.
