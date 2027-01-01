@@ -910,6 +910,9 @@ void CG_AddLFsToScreen(void) {
 		return;
 	}
 
+#ifdef __vita__
+	return;
+#endif
 	CG_SetScreenPlacement(PLACE_CENTER, PLACE_CENTER);
 
 	if (cg.skylensflare[0] != '\0') {
