@@ -1147,7 +1147,7 @@ static void CG_RegisterGraphics(void) {
 		for (i = 1; i < bg_numItems; i++) {
 			if (items[i] == '1' || cg_buildScript.integer
 #ifdef __vita__
-				|| bg_itemlist[i].giType == IT_WEAPON || bg_itemlist[i].giType == IT_AMMO
+				|| (bg_itemlist[i].giType == IT_WEAPON && (bg_itemlist[i].giTag == WP_PUNCHY || bg_itemlist[i].giTag == WP_NIPPER))
 #endif
 			) {
 				CG_LoadingItem(i);

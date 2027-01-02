@@ -3031,16 +3031,6 @@ void Com_Frame(void) {
 			Com_Printf("frame:%i all:%3i sv:%3i ev:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n", com_frameNumber, all, sv, ev, cl,
 					   time_game, time_frontend, time_backend);
 		}
-#ifdef __vita__
-		{
-			static int s_lastProfMs = 0;
-			int nowMs = Sys_Milliseconds();
-			if (nowMs - s_lastProfMs >= 1000) {
-				s_lastProfMs = nowMs;
-				sceClibPrintf("[VITA-PROF] all:%3i sv:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n", all, sv, cl, time_game, time_frontend, time_backend);
-			}
-		}
-#endif
 	}
 
 	//

@@ -160,24 +160,30 @@ Sys_StringToSockaddr
 static qboolean Sys_StringToSockaddr(const char *s, struct sockaddr *sadr, int sadr_len, sa_family_t family)
 {
 	struct hostent	*h;
-	//char	*colon; // bk001204 - unused
+	char	copy[256];
+	char	*colon;
 	
 	memset (sadr, 0, sizeof(*sadr));
 	((struct sockaddr_in *)sadr)->sin_family = AF_INET;
-	
 	((struct sockaddr_in *)sadr)->sin_port = 0;
+	Q_strncpyz(copy, s, sizeof(copy));
+	colon = strchr(copy, ':');
+	if (colon) {
+		*colon = '\0';
+		((struct sockaddr_in *)sadr)->sin_port = htons((short)atoi(colon + 1));
+	}
 	
-	if ( !Q_stricmp(s, "localhost") )
+	if ( !Q_stricmp(copy, "localhost") )
 	{
 		((struct sockaddr_in *)sadr)->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 	}
-	else if ( s[0] >= '0' && s[0] <= '9')
+	else if ( copy[0] >= '0' && copy[0] <= '9' && inet_addr(copy) != (in_addr_t)(-1) )
 	{
-		*(int *)&((struct sockaddr_in *)sadr)->sin_addr = inet_addr(s);
+		*(int *)&((struct sockaddr_in *)sadr)->sin_addr = inet_addr(copy);
 	}
 	else
 	{
-		if (! (h = gethostbyname(s)) )
+		if (! (h = gethostbyname(copy)) )
 			return qfalse;
 		*(int *)&((struct sockaddr_in *)sadr)->sin_addr = *(int *)h->h_addr_list[0];
 	}
@@ -194,7 +200,7 @@ static void Sys_SockaddrToString(char *dest, int destlen, struct sockaddr *input
 {
 	int haddr = sceNetNtohl(((struct sockaddr_in *)input)->sin_addr.s_addr);
 
-	sprintf(dest, "%d.%d.%d.%d:%d", (haddr >> 24) & 0xff, (haddr >> 16) & 0xff, (haddr >> 8) & 0xff, haddr & 0xff, sceNetNtohs(((struct sockaddr_in *)input)->sin_port));
+	Com_sprintf(dest, destlen, "%d.%d.%d.%d", (haddr >> 24) & 0xff, (haddr >> 16) & 0xff, (haddr >> 8) & 0xff, haddr & 0xff);
 
 }
 
@@ -588,6 +594,10 @@ static SOCKET NET_IPSocket( char *net_interface, int port, int *err ) {
 	
 	// make it non-blocking
 	setsockopt(newsocket, SOL_SOCKET, SO_NONBLOCK, (char *)&_true, sizeof(_true));
+	{
+		int rcvbuf = 256 * 1024;
+		setsockopt(newsocket, SOL_SOCKET, SO_RCVBUF, (char *)&rcvbuf, sizeof(rcvbuf));
+	}
 
 	// make it broadcast capable
 	if( setsockopt( newsocket, SOL_SOCKET, SO_BROADCAST, (char *) &i, sizeof(i) ) == SOCKET_ERROR ) {
@@ -1045,7 +1055,7 @@ NET_Init
 ====================
 */
 static void *net_memory = NULL;
-#define NET_INIT_SIZE 141 * 1024
+#define NET_INIT_SIZE (512 * 1024)
 void NET_Init( void ) {
 	
 	sceSysmoduleLoadModule(SCE_SYSMODULE_NET);

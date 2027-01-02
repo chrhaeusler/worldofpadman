@@ -777,6 +777,10 @@ void VM_CheckBounds3(const vm_t *vm, unsigned int address, unsigned int count, u
 	}
 }
 
+qboolean VM_IsBytecode(const vm_t *vm) {
+	return (vm && !vm->dllHandle);
+}
+
 void VM_Forced_Unload_Done(void) {
 	forced_unload = 0;
 }

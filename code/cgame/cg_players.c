@@ -714,12 +714,20 @@ static void CG_LoadClientInfo(int clientNum, clientInfo_t *ci) {
 		*ptr = '\0';
 	}
 
+#if defined(__vita__) || defined(__WIIU__)
+	qboolean modelHasOnlyTaunt = (!Q_stricmp(dirModel, "padbabe") || !Q_stricmp(dirModel, "padsoldier") || !Q_stricmp(dirModel, "superpad"));
+#endif
 	for (i = 0; i < MAX_CUSTOM_SOUNDS; i++) {
 		const char *s = cg_customSoundNames[i];
 		if (!s) {
 			break;
 		}
 		ci->sounds[i] = 0;
+#if defined(__vita__) || defined(__WIIU__)
+		if (modelloaded && (!modelHasOnlyTaunt || !Q_stricmp(s + 1, "taunt"))) {
+			ci->sounds[i] = trap_S_RegisterSound(va("sound/padplayer/%s/%s", dirModel, s + 1), qfalse);
+		}
+#else
 		// if the model didn't load use the sounds of the default model
 		if (modelloaded) {
 			// if the skin is not the default, red or blue skin try to load a special sound for the skin
@@ -733,6 +741,7 @@ static void CG_LoadClientInfo(int clientNum, clientInfo_t *ci) {
 				ci->sounds[i] = trap_S_RegisterSound(va("sound/padplayer/%s/%s", dirModel, s + 1), qfalse);
 			}
 		}
+#endif
 		if (!ci->sounds[i]) {
 			ci->sounds[i] = trap_S_RegisterSound(va("sound/padplayer/%s/%s", fallback, s + 1), qfalse);
 		}

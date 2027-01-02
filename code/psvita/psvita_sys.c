@@ -82,7 +82,7 @@ void HTTP_Init(void) {}
 void HTTP_SetTimeouts(int c, int t) { (void)c; (void)t; }
 void HTTP_Close(void) {}
 int main(int argc, char **argv) {
-	static char cmdline[1024] = "+set fs_basepath ux0:data/wop +set fs_homepath ux0:data/wop +set com_basegame wop +set vm_game 0 +set vm_cgame 0 +set vm_ui 0 +set s_initsound 1 +set s_khz 48 +set com_hunkMegs 88 +set com_zoneMegs 48 +set r_picmip 2 +set com_soundMegs 16 +set com_introplayed 1 +set sv_pure 0 +set r_mode -1 +set r_customwidth 960 +set r_customheight 544 +set r_fastsky 1 +set r_drawSun 0 +set r_flares 0 +set r_lodCurveError 1000 +set con_scale 2 +set cg_deferPlayers 1 +set bot_minplayers 5 +set g_spSkill 2 +set bot_nochat 0 +set cl_allowDownload 1 +set cl_aimAssist 1 +set sv_hostname Vita-Server +set com_maxfps 0 +set r_swapInterval 0 +set bot_thinktime 350 +set r_lodscale 2";
+	static char cmdline[1024] = "+set fs_basepath ux0:data/wop +set fs_homepath ux0:data/wop +set com_basegame wop +set vm_game 0 +set vm_cgame 0 +set vm_ui 0 +set s_initsound 1 +set s_khz 48 +set com_hunkMegs 88 +set com_zoneMegs 48 +set r_picmip 2 +set com_soundMegs 16 +set com_introplayed 1 +set sv_pure 0 +set r_mode -1 +set r_customwidth 960 +set r_customheight 544 +set r_fastsky 0 +set r_drawSun 0 +set r_flares 0 +set r_lodCurveError 1000 +set con_scale 2 +set cg_deferPlayers 0 +set bot_minplayers 5 +set g_spSkill 2 +set bot_nochat 0 +set cl_allowDownload 1 +set cl_aimAssist 1 +set sv_hostname Vita-Server +set com_maxfps 60 +set r_swapInterval 0 +set bot_thinktime 350 +set r_lodscale 2 +set r_lodbias 1";
 	(void)argc; (void)argv;
 	{ extern int sceAppMgrGrowMemory(SceSize size, int killMiniApps); sceAppMgrGrowMemory(16 * 1024 * 1024, 1); }
 	scePowerSetArmClockFrequency(500); scePowerSetBusClockFrequency(222); scePowerSetGpuClockFrequency(222); scePowerSetGpuXbarClockFrequency(166);
@@ -91,10 +91,13 @@ int main(int argc, char **argv) {
 	if (s_vitaLogFile) setvbuf(s_vitaLogFile, NULL, _IONBF, 0);
 	PSVita_LogWrite("[WoP] PS Vita boot start\n");
 	Sys_PlatformInit(); PSVita_NetInit(); Com_Init(cmdline);
+	Cvar_Set("com_maxfps", "60");
+	Cvar_Set("r_swapInterval", "0");
 	{ extern void IN_Init(void *); IN_Init(NULL); }
 	Cvar_Set("vm_game", "0"); Cvar_Set("vm_cgame", "0"); Cvar_Set("vm_ui", "0"); Cvar_Set("r_texturebits", "0");
-	{ SceAppUtilInitParam ip; SceAppUtilBootParam bp; char uname[SCE_SYSTEM_PARAM_USERNAME_MAXSIZE]; memset(&ip, 0, sizeof(ip)); memset(&bp, 0, sizeof(bp)); memset(uname, 0, sizeof(uname)); sceAppUtilInit(&ip, &bp); if (sceAppUtilSystemParamGetString(SCE_SYSTEM_PARAM_ID_USERNAME, (SceChar8 *)uname, sizeof(uname)) >= 0 && uname[0]) Cvar_Set("name", uname); else if (!Q_stricmp(Cvar_VariableString("name"), "UnnamedPlayer")) Cvar_Set("name", "Vita-Player"); }
+	{ SceAppUtilInitParam ip; SceAppUtilBootParam bp; char uname[SCE_SYSTEM_PARAM_USERNAME_MAXSIZE]; memset(&ip, 0, sizeof(ip)); memset(&bp, 0, sizeof(bp)); memset(uname, 0, sizeof(uname)); sceAppUtilInit(&ip, &bp); if (!Q_stricmp(Cvar_VariableString("name"), "UnnamedPlayer")) { if (sceAppUtilSystemParamGetString(SCE_SYSTEM_PARAM_ID_USERNAME, (SceChar8 *)uname, sizeof(uname)) >= 0 && uname[0]) Cvar_Set("name", uname); else Cvar_Set("name", "Vita-Player"); } }
 	NET_Init();
 	while (1) Com_Frame();
 	Sys_Quit(); return 0;
 }
+

@@ -30,6 +30,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  *****************************************************************************/
 
 #include "snd_local.h"
+
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
+
 #include "snd_codec.h"
 #include "client.h"
 
@@ -338,7 +343,7 @@ static sfxHandle_t S_Base_RegisterSound(const char *name, qboolean compressed) {
 	sfx->inMemory = qfalse;
 	sfx->soundCompressed = compressed;
 
-#if !defined(__WIIU__) && !defined(__vita__)
+#if !defined(__WIIU__)
 	S_memoryLoad(sfx);
 #else
 	{

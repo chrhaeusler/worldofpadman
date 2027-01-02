@@ -825,6 +825,9 @@ Used for cinematics.
 */
 void RE_StretchRaw(int x, int y, int w, int h, int cols, int rows, const byte *data, int client, qboolean dirty) {
 	int i, j;
+#ifdef __vita__
+	Vita_SyncRenderThread();
+#endif
 	int start, end;
 
 	if (!tr.registered) {

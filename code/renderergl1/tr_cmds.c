@@ -1,5 +1,4 @@
 #ifdef __vita__
-int g_vitaRbMs = 0, g_vitaSwapMs = 0;
 #endif
 /*
 ===========================================================================
@@ -25,6 +24,26 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #ifdef __vita__
 #include <psp2/kernel/clib.h>
+#include <vitaGL.h>
+backEndData_t *backEndDataPtr[VITA_SMP_FRAMES];
+int Vita_RenderThread(unsigned int argc, void *argv) {
+	(void)argc; (void)argv;
+	g_vitaRendThreadId = sceKernelGetThreadId();
+	vglSetParamBufferSize(6 * 1024 * 1024);
+	vglInitExtended(0, 960, 544, 0x1800000, SCE_GXM_MULTISAMPLE_NONE);
+	vglUseExtraMem(GL_TRUE);
+	sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	for (;;) {
+		sceKernelWaitSema(g_vitaRendMutexIn, 1, NULL);
+		{
+			renderCommandList_t *cmdList = &backEndDataPtr[g_vitaRendBackEnd]->commands;
+			RB_ExecuteRenderCommands(cmdList->cmds);
+		}
+		g_vitaRendBackEnd ^= 1;
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	}
+	return 0;
+}
 #endif
 
 /*
@@ -33,28 +52,7 @@ R_PerformanceCounters
 =====================
 */
 static void R_PerformanceCounters(void) {
-	#ifdef __vita__
-	{
-		static int s_lastRProfMs = 0;
-		int nowMs = ri.Milliseconds();
-		extern int g_vitaRbMs, g_vitaSwapMs;
-		if (!backEnd.projection2D && backEnd.pc.c_shaders > 20 && nowMs - s_lastRProfMs >= 1000) {
-			s_lastRProfMs = nowMs;
-			sceClibPrintf("[VITA-PROF] draws:%i surfs:%i leafs:%i verts:%i tris:%i feMs:%i rbMs:%i swapMs:%i\n",
-				backEnd.pc.c_shaders, backEnd.pc.c_surfaces, tr.pc.c_leafs, backEnd.pc.c_vertexes, backEnd.pc.c_indexes / 3, tr.frontEndMsec, g_vitaRbMs, g_vitaSwapMs);
-		}
-	}
-#endif
 	if (!r_speeds->integer) {
-#if 0
-		static int s_lastRProfMs = 0;
-		int nowMs = ri.Milliseconds();
-		if (!backEnd.projection2D && backEnd.pc.c_shaders > 20 && nowMs - s_lastRProfMs >= 1000) {
-			s_lastRProfMs = nowMs;
-			sceClibPrintf("[VITA-PROF] draws:%i surfs:%i leafs:%i verts:%i tris:%i\n",
-						  backEnd.pc.c_shaders, backEnd.pc.c_surfaces, tr.pc.c_leafs, backEnd.pc.c_vertexes, backEnd.pc.c_indexes / 3);
-		}
-#endif
 		// clear the counters even if we aren't printing
 		Com_Memset(&tr.pc, 0, sizeof(tr.pc));
 		Com_Memset(&backEnd.pc, 0, sizeof(backEnd.pc));
@@ -107,24 +105,29 @@ static void R_IssueRenderCommands(qboolean runPerformanceCounters) {
 	// clear it out, in case this is a sync and not a buffer flip
 	cmdList->used = 0;
 
+#ifdef __vita__
+	sceKernelWaitSema(g_vitaRendMutexOut, 1, NULL);
+#endif
+
 	if (runPerformanceCounters) {
-		extern int g_vitaRbMs;
-                R_PerformanceCounters();
+		R_PerformanceCounters();
 	}
 
+#ifdef __vita__
+	if (!r_skipBackEnd->integer) {
+		sceKernelSignalSema(g_vitaRendMutexIn, 1);
+		g_vitaActiveBackEnd ^= 1;
+		backEndData = backEndDataPtr[g_vitaActiveBackEnd];
+	} else {
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	}
+#else
 	// actually start the commands going
 	if (!r_skipBackEnd->integer) {
 		// let it start on the new batch
-		{
-#ifdef __vita__
-                int rbT0 = ri.Milliseconds();
-#endif
-                RB_ExecuteRenderCommands(cmdList->cmds);
-#ifdef __vita__
-                g_vitaRbMs = ri.Milliseconds() - rbT0;
-#endif
-        }
+		RB_ExecuteRenderCommands(cmdList->cmds);
 	}
+#endif
 }
 
 /*

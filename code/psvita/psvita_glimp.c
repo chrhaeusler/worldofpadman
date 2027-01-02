@@ -23,12 +23,33 @@ static void APIENTRY stub_ClipPlane(GLenum p, const GLdouble *e) { (void)p; (voi
 static void APIENTRY stub_Color4ubv(const GLubyte *v) { glColor4ub(v[0], v[1], v[2], v[3]); }
 static void APIENTRY stub_MultiTexCoord2f(GLenum t, GLfloat s, GLfloat u) { (void)t; glTexCoord2f(s, u); }
 
+int g_vitaActiveBackEnd = 0;
+int g_vitaRendBackEnd = 0;
+SceUID g_vitaRendThreadId = -1;
+SceUID g_vitaRendMutexIn = -1;
+SceUID g_vitaRendMutexOut = -1;
+static qboolean s_vitaGlInited = qfalse;
+extern int Vita_RenderThread(unsigned int argc, void *argv);
+
+void Vita_SyncRenderThread(void) {
+	if (g_vitaRendMutexOut >= 0 && sceKernelGetThreadId() != g_vitaRendThreadId) {
+		sceKernelWaitSema(g_vitaRendMutexOut, 1, NULL);
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+	}
+}
+
 void GLimp_Init(qboolean fixedFunction) {
 	(void)fixedFunction;
-	ri.Printf(PRINT_ALL, "Initializing vitaGL (960x544)...\n");
-	vglSetParamBufferSize(6 * 1024 * 1024);
-	vglInitExtended(0, 960, 544, 0x1800000, SCE_GXM_MULTISAMPLE_NONE);
-	vglUseExtraMem(GL_TRUE);
+	if (!s_vitaGlInited) {
+		ri.Printf(PRINT_ALL, "Initializing vitaGL SMP (960x544)...\n");
+		g_vitaRendMutexIn = sceKernelCreateSema("wop_rend_in", 0, 0, 1, NULL);
+		g_vitaRendMutexOut = sceKernelCreateSema("wop_rend_out", 0, 0, 1, NULL);
+		SceUID thid = sceKernelCreateThread("WoPRenderThread", Vita_RenderThread, 0x10000102, 0x40000, 0, SCE_KERNEL_CPU_MASK_USER_2, NULL);
+		sceKernelStartThread(thid, 0, NULL);
+		sceKernelWaitSema(g_vitaRendMutexOut, 1, NULL);
+		sceKernelSignalSema(g_vitaRendMutexOut, 1);
+		s_vitaGlInited = qtrue;
+	}
 	ri.Malloc = (void *(*)(int))malloc;
 	ri.Free = free;
 	qglAlphaFunc = glAlphaFunc; qglArrayElement = stub_ArrayElement; qglBegin = glBegin;
@@ -69,7 +90,12 @@ void GLimp_Init(qboolean fixedFunction) {
 	qglClearColor(0.0f, 0.0f, 0.0f, 1.0f); qglClear(GL_COLOR_BUFFER_BIT); vglSwapBuffers(GL_FALSE);
 }
 void GLimp_Shutdown(void) {}
-void GLimp_EndFrame(void) { qboolean vsync = (r_swapInterval && r_swapInterval->integer) || backEnd.projection2D; int swT0 = Sys_Milliseconds(); vglSwapBuffers(vsync ? GL_TRUE : GL_FALSE); { extern int g_vitaSwapMs; g_vitaSwapMs = Sys_Milliseconds() - swT0; } }
+void GLimp_EndFrame(void) {
+	/* Only force VSync in 2D-only screens (menus/loading); in-game frames end with 2D HUD draws (projection2D=1)
+	   and would otherwise quantize 34-49ms frames down to a hard 20.0 FPS VBlank lock. */
+	qboolean vsync = (r_swapInterval && r_swapInterval->integer != 0);
+	vglSwapBuffers(vsync ? GL_TRUE : GL_FALSE);
+}
 void GLimp_SetGamma(unsigned char red[256], unsigned char green[256], unsigned char blue[256]) { (void)red; (void)green; (void)blue; }
 void GLimp_Minimize(void) {}
 void GLimp_LogComment(const char *comment) { (void)comment; }
