@@ -602,9 +602,10 @@ void IN_Frame( void )
 				}
 			} else if ( !s_frontDown ) {
 				ReleaseAll();
-				if ( fx < 960 )
+				if ( fx < 960 ) {
+					if ( Con_OSK_IsActive() ) Con_OSK_Cancel();
 					Con_ToggleConsole_f();
-				else if ( !( c & KEYCATCH_CONSOLE ) )
+				} else
 					Con_OSK_Toggle();
 			}
 			s_lastFx = fx;
