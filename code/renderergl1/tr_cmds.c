@@ -37,9 +37,7 @@ int Vita_RenderThread(unsigned int argc, void *argv) {
 		sceKernelWaitSema(g_vitaRendMutexIn, 1, NULL);
 		{
 			renderCommandList_t *cmdList = &backEndDataPtr[g_vitaRendBackEnd]->commands;
-			int rbT0 = ri.Milliseconds();
 			RB_ExecuteRenderCommands(cmdList->cmds);
-			g_vitaRbMs = ri.Milliseconds() - rbT0;
 		}
 		g_vitaRendBackEnd ^= 1;
 		sceKernelSignalSema(g_vitaRendMutexOut, 1);
