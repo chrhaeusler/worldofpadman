@@ -8,9 +8,9 @@
   <img src="https://worldofpadman.net/wp-content/uploads/news_wop170-widescreenhud01-728x409.jpg" alt="World of Padman gameplay" width="600" />
 </p>
 
-Unofficial ports of [World of Padman](https://worldofpadman.net) (WoP) `v1.7.0` for jailbroken **Nintendo Wii U**, **Sony PlayStation 4**, and **Sony PlayStation 5**.
+Unofficial ports of [World of Padman](https://worldofpadman.net) (WoP) `v1.7.0` for jailbroken **Nintendo Wii U**, **Sony PS Vita**, **Sony PlayStation 4**, and **Sony PlayStation 5**.
 
-World of Padman is a freeware cartoon-style first-person shooter (see [YouTube](https://www.youtube.com/watch?v=To_WC53CpDc)) built on a modified [ioquake3](https://ioquake3.org) engine. Instead of fighting in dark sci-fi corridors, players battle as miniature action figures in giant everyday environments like kitchens, gardens, airplanes, and bedrooms across game modes such as Free For All, Last Pad Standing, Capture the Lolly, Spray Your Color, and Big Balloon.
+World of Padman is a freeware cartoon-style first-person shooter (see [YouTube](https://www.youtube.com/watch?v=To_WC53CpDc)) built on a modified [ioQuake3](https://ioquake3.org) engine. Instead of fighting in dark sci-fi corridors, players battle as miniature action figures in giant everyday environments like kitchens, gardens, airplanes, and bedrooms across game modes such as Free For All, Last Pad Standing, Capture the Lolly, Spray Your Color, and Big Balloon.
 
 **Community Meet-Ups:** For multiplayer sessions and community news, join the official [World of Padman Discord Server](http://discord.worldofpadman.net).
 
@@ -28,42 +28,46 @@ World of Padman is a freeware cartoon-style first-person shooter (see [YouTube](
 
 ## Platform Status & Supported Features
 
-| Feature | Wii U | PS4 | PS5 |
-| :--- | :---: | :---: | :---: |
-| **Single Player against bots** | Working | Working | Working |
-| **Multiplayer (LAN & Online)** | Working | Working | Working |
-| **Map Download from Servers** | Working | Working | Working |
-| **Optional Aim Assist & 180° Turn** | Working | Working | Working |
-| **On-Screen Keyboard (OSK)** | Working | Working | Working |
-| **External USB/BT Keyboard** | Working | Working | Working |
-| **External USB/BT Mouse** | Not supported | Working | Working |
-| **GamePad Touchscreen** | Working | N/A | N/A |
-| **VoIP** | Experimental | Planned | Experimental |
+| Feature | Wii U | PS Vita | PS4 | PS5 | PS3 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Single Player against bots** | Working | Working | Working | Working | Planned |
+| **Multiplayer (LAN & Online)** | Working | Experimental | Working | Working | Planned |
+| **Map Download from Servers** | Working | Working | Working | Working | Planned |
+| **Optional Aim Assist & 180° Turn** | Working | Aim Assist only | Working | Working | Planned |
+| **On-Screen Keyboard (OSK)** | Working | Working | Working | Working | Planned |
+| **External USB/BT Keyboard** | Working | Not supported | Working | Working | Planned |
+| **External USB/BT Mouse** | Not supported | Not supported | Working | Working | Planned |
+| **Touchscreen** | Working | Working | N/A | N/A | N/A |
+| **VoIP** | Experimental | Planned | Planned | Experimental | Planned |
 
 Tested on retail hardware:
 - **Nintendo Wii U:** FW `5.5.5E` running Aroma CFW
+- **Sony PlayStation Vita 1000:** FW `3.65` running HENkaku Ensō
 - **Sony PlayStation 4 Pro:** FW `9.00` running GoldHEN
 - **Sony PlayStation 5 Slim:** FW `7.61` running kstuff-ng and ShadowMountPlus
+
 
 ## Installation & Data Files
 
 ### 1. Prerequisite: Jailbroken Console
 - **Nintendo Wii U:** Install [Aroma CFW](https://aroma.foryour.cafe) following the [Wii U Hacks Guide](https://wiiu.hacks.guide). For troubleshooting, see the [GBAtemp Wii U Forum](https://gbatemp.net/forums/nintendo-wii-u.245).
+- **PS Vita**: Install [HENkaku Ensō CFW](https://enso.henkaku.xyz/) following the [Vita Hacks Guide](https://vita.hacks.guide/) and `libshacccg.suprx`. For full 381 MiB user memory on larger maps, install [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker) (v1.5 or newer). The port automatically boosts CPU/GPU clocks on startup (`500/222/222/166 MHz`).
 - **Sony PS4 & PS5:** [GoldHEN](https://ko-fi.com/s/3aa1f4d1f0) on PS4; [kstuff-ng](https://github.com/EchoStretch/kstuff-ng/releases) and [ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus/releases) on PS5. Check current jailbreak compatibility of your firmware and installation guides on [Modded Warfare's YouTube channel](https://www.youtube.com/MODDEDWARFARE).
 
-### 2. Game Assets Setup
+
+### 2. Installation of Binaries & Game Assets Setup
 Original World of Padman game data is **not** included in this repository.
 
 1. Download the free **World of Padman 1.7.0 Unified Zip** from [worldofpadman.net/download](https://worldofpadman.net).
 2. Extract all official `.pk3` archives **and** `.cfg` config files into your console's WoP data directory:
    - **Wii U:** `sd:/wop/wop/`; `wop.wuhb` goes to `sd:/wiiu/apps/wop/`
-   - **PS4:** `/data/wop/wop/` (install `CUSA99517.pkg` via GoldHEN Package Installer)
-   - **PS5:** `/data/homebrew/PPSA99517/wop/` (extract `PPSA99517/` from `wop-1.7.0-beta2-ps5-PPSA99517.zip` to `/data/homebrew/PPSA99517/`)
+   - **PS Vita:** `ux0:/data/wop/wop/`; install `wop-1.7.0-beta2b-psvita.vpk` via VitaShell
+   - **PS4:** `/data/wop/wop/`; install `CUSA99517.pkg` via GoldHEN Package Installer
+   - **PS5:** `/data/homebrew/PPSA99517/wop/`; extract `PPSA99517/` from `wop-1.7.0-beta2-ps5-PPSA99517.zip` to `/data/homebrew/PPSA99517/`
 3. *Optional:* Custom maps or mods (e.g. from [ModDB](https://www.moddb.com/games/world-of-padman)) can be placed in separate subdirectories alongside `wop/` (such as `wop/<modname>/`) and loaded via the in-game **Mods** menu.
 
-Expected directory layout:
 ```text
-<basepath>/                  # sd:/wop (Wii U) | /data/wop (PS4) | /data/homebrew/PPSA99517 (PS5)
+<basepath>/                  # sd:/wop (Wii U) | ux0:/data/wop (PS Vita) | /data/wop (PS4) | /data/homebrew/PPSA99517 (PS5)
 ├── wop/
 │   ├── autoexec.cfg         # Optional user overrides
 │   ├── default.cfg
@@ -76,23 +80,23 @@ Expected directory layout:
 ```
 
 #### Console Default Settings (`autoexec.cfg`)
-Even without a custom `autoexec.cfg`, the builds boot with pre-configured defaults tailored for TV play:
+Even without a custom `autoexec.cfg`, the builds boot with pre-configured defaults tailored for console play:
 
-- **Player & Server Identity:** `name` uses your console profile name (fallback `Wii-U-Player`, `PS4-Player`, or `PS5-Player`), and `sv_hostname` defaults to `Wii-U-Server`, `PS4-Server`, or `PS5-Server`.
+- **Player & Server Identity:** `name` uses your console profile name (fallback `Wii-U-Player`, `PS-Vita-Player`, `PS4-Player`, or `PS5-Player`), and `sv_hostname` defaults to `Wii-U-Server`, `PS-Vita-Server`, `PS4-Server`, or `PS5-Server`.
 - **Bots & Match Flow:** `bot_minplayers "5"` (`"0"` = off), `g_spSkill "2"` (normal difficulty), and `bot_nochat "0"` (`"1"` = muted).
 - **Online & Compatibility:** `cl_allowDownload "1"` (`"0"` = off) and `sv_pure "0"` (`"1"` = pure server).
 - **Voice Chat (Wii U & PS5):** `cl_voip "1"` (`"0"` = off), `cl_voipUseVAD "0"` (`"0"` = push-to-talk, `"1"` = hands-free voice activation), `cl_voipShowMeter "1"`, `cl_voipVADThreshold "0.18"`, `cl_voipCaptureMult "2.0"`, and `cl_voipGainDuringCapture "0.18"` (PS5).
-- **On-Screen Readability:** `con_scale "2"` on Wii U & PS4 and `con_scale "4"` on PS5 (4K).
+- **On-Screen Readability:** `con_scale "2"` on Wii U, PS Vita & PS4 and `con_scale "4"` on PS5 (4K).
 - **Controller & Aim Assist:** Enabled by default (`cl_aimAssist "1"`; see [Controls](#controls) for detailed tuning options).
 
 To override any setting permanently, create `<basepath>/wop/autoexec.cfg` using `seta <cvar> "<value>"` (or change values temporarily via the in-game console / On-Screen Keyboard):
 
 ```cfg
 // Player identity shown in scoreboard and multiplayer
-seta name "MyUserName"
+seta name "YourUserName"
 
 // Game defaults
-seta sv_hostname "MyServerName"
+seta sv_hostname "YourServerName"
 seta bot_minplayers "5"          // Minimum players per match ("0" = off)
 seta g_spSkill "2"               // Bot skill (1 = easy, 2 = medium, 3 = hard, 4 = nightmare)
 seta bot_nochat "0"              // Bot chat messages ("0" = on, "1" = muted)
@@ -109,7 +113,7 @@ seta cl_voipVADThreshold "0.18"  // Speech activation threshold (0.0-1.0)
 seta cl_voipCaptureMult "2.0"    // Microphone capture volume multiplier
 //seta cl_voipSendTarget "all"   // Target: "all", "team", "crosshair", "attacker", "spatial", or "none"
 
-// Console and chat text scale ("2" for 1080p, "4" for 4K)
+// Console and chat text scale ("2" for 544p/1080p, "4" for 4K)
 seta con_scale "2"
 ```
 
@@ -120,30 +124,31 @@ seta con_scale "2"
 - All consoles support a built-in **On-Screen Keyboard (OSK)** for console commands, chat, and text input fields.
 - **PS4** and **PS5** also support USB/Bluetooth **mouse and keyboard** input simultaneously alongside the controller.
 - **Wii U** supports USB **keyboard** input. USB mouse input is not implemented because Cafe OS lacks a standard OS-level HID mouse API.
+- **PS Vita** uses the rear touchpad (left/right halves) for `L1`/`R1` and the front touchscreen for menu cursor/taps as well as toggling the developer console (left half) or On-Screen Keyboard (right half) during gameplay.
 
-| Wii U | PS4 / PS5 | In-Game Action | Menu / UI Action |
-| :--- | :--- | :--- | :--- |
-| **Left Stick** | **Left Stick** | Move / Strafe | Move Cursor |
-| **Right Stick** | **Right Stick** | Look / Aim | — |
-| **L** | **L1** | Zoom (`+zoom`) | — |
-| **ZL** | **L2** | Jump (`+moveup`) | — |
-| **R** | **R1** | Use Holdable Item (`+button2`) | — |
-| **ZR** | **R2** | Fire Weapon (`+attack`) | — |
-| **A** | **`✕`** | Jump (`+moveup`) | Select / Confirm / Open OSK (on text fields) |
-| **B** | **`◯`** | Crouch (`+movedown`) | Back / Cancel |
-| **Y** | **`△`** | Next Weapon (`weapnext`) | Toggle Console (Wii U) |
-| **X** | **`□`** | Previous Weapon (`weapprev`) | — |
-| ⬆️ | ⬆️ | Push-to-Talk (`+voiprecord`) | Navigate Up |
-| ⬇️ | ⬇️ | Music Player (`wop_music`) | Navigate Down |
-| ⬅️ | ⬅️ | Item Help (`ui_help item`) | Navigate Left |
-| ➡️ | ➡️ | Gametype Help (`ui_help gametype`) | Navigate Right |
-| **L3** | **L3** | Scoreboard (`+scores`) | — |
-| **R3** | **R3** | Hold: Scoreboard (`+scores`) / Tap: 180° Quick-Turn (`turn180`) | — |
-| **`−`** | **Touchpad Click** | Scoreboard (`+scores`) | — |
-| **`+`** | **Options** | In-Game Menu / Escape | Close Menu |
-| **L + R** | **L1 + R1** | Toggle Console Aim Assist | — |
-| **L3 + Y** | **L3 + `△`** | Toggle Developer Console | Toggle Developer Console |
-| **L3 + B** | **L3 + `◯`** | Toggle On-Screen Keyboard (OSK) | Toggle On-Screen Keyboard (OSK) |
+| Wii U | PS Vita | PS4 / PS5 | In-Game Action | Menu / UI Action |
+| :--- | :--- | :--- | :--- | :--- |
+| **Left Stick** | **Left Stick** | **Left Stick** | Move / Strafe | Move Cursor |
+| **Right Stick** | **Right Stick** | **Right Stick** | Look / Aim | — |
+| **L** | **Rear Touch (Left)** | **L1** | Zoom (`+zoom`) | — |
+| **ZL** | **L** | **L2** | Jump (`+moveup`) | — |
+| **R** | **Rear Touch (Right)** | **R1** | Use Holdable Item (`+button2`) | — |
+| **ZR** | **R** | **R2** | Fire Weapon (`+attack`) | — |
+| **A** | **`✕`** | **`✕`** | Jump (`+moveup`) | Select / Confirm / Open OSK (on text fields) |
+| **B** | **`◯`** | **`◯`** | Crouch (`+movedown`) | Back / Cancel |
+| **Y** | **`△`** | **`△`** | Next Weapon (`weapnext`) | Toggle Console (Wii U) |
+| **X** | **`□`** | **`□`** | Previous Weapon (`weapprev`) | — |
+| ⬆️ | ⬆️ | ⬆️ | Push-to-Talk (`+voiprecord`) | Navigate Up |
+| ⬇️ | ⬇️ | ⬇️ | Music Player (`wop_music`) | Navigate Down |
+| ⬅️ | ⬅️ | ⬅️ | Item Help (`ui_help item`) | Navigate Left |
+| ➡️ | ➡️ | ➡️ | Gametype Help (`ui_help gametype`) | Navigate Right |
+| **L3** | — | **L3** | Scoreboard (`+scores`) | — |
+| **R3** | — | **R3** | Hold: Scoreboard (`+scores`) / Tap: 180° Quick-Turn (`turn180`) | — |
+| **`−`** | **SELECT** | **Touchpad Click** | Scoreboard (`+scores`) | — |
+| **`+`** | **START** | **Options** | In-Game Menu / Escape | Close Menu |
+| **L + R** | **Rear Touch (Left + Right)** | **L1 + R1** | Toggle Console Aim Assist | — |
+| **L3 + Y** | **Front Touch (Left)** | **L3 + `△`** | Toggle Developer Console | Toggle Developer Console |
+| **L3 + B** | **Front Touch (Right)** | **L3 + `◯`** | Toggle On-Screen Keyboard (OSK) | Toggle On-Screen Keyboard (OSK) |
 
 ### Aim Assist & Controller Tuning (`autoexec.cfg`)
 - Optional console **Aim Assist** and **180° Quick-Turn** work only on non-pure servers (`sv_pure 0`, including local bot matches and LAN games).
@@ -157,7 +162,7 @@ seta con_scale "2"
 | `cl_aimAssistMaxRate` | `180` | Maximum tracking speed in degrees per second (`10`–`1080`) |
 | `stick_move_deadzone` | `0.15` | Inner dead zone for left movement stick (`0.0`–`0.95`) |
 | `stick_look_deadzone` | `0.15` | Inner dead zone for right camera/aim stick (`0.0`–`0.95`) |
-| `trigger_deadzone` | `0.25` | Only for PS4 / PS5: Activation threshold for analog L2/R2 triggers (`0.0`–`0.95`, *Wii U ZL/ZR are digital*) |
+| `trigger_deadzone` | `0.25` | Only for PS4 / PS5: Activation threshold for analog L2/R2 triggers (`0.0`–`0.95`, *Wii U ZL/ZR and PS Vita L/R are digital*) |
 
 ```cfg
 // Example controller & aim assist tuning in <basepath>/wop/autoexec.cfg
@@ -173,17 +178,25 @@ seta stick_look_deadzone "0.15"
 seta trigger_deadzone "0.25"     // PS4/PS5 analog L2/R2 triggers
 ```
 
-
 ## Known Limitations
 
 **Wii U:**
 - **First startup and first load of maps take longer** while `texcache.bin` is generated on the SD card; subsequent load times are faster.
-- Booting into a map can take up to 30 seconds due to the Wii U's SD card read bandwidth.
+- Booting into a large map can take up to 30 seconds.
 - Framerate is mostly between 30 and 60 fps but may drop to 20 fps in some spots in large, wide-open maps such as `wop_trashmap`.
 - World textures are downscaled to `256x256` (skyboxes to `512x512`, GUI wallpapers to `1024px`) to fit Cafe OS memory constraints and improve loading times and framerate.
 - No external mouse support.
 - Wii Remote + Nunchuk untested.
 - VoIP via GamePad microphone is experimental.
+
+**PS Vita:**
+- **First startup and first load of maps take longer** while `texcache.bin` is generated on the SD card; subsequent load times are faster.
+- Booting into a large map can take up to 50 seconds.
+- Brief stuttering can occur at the beginning of a match while bots join.
+- Framerate is mostly between 30 and 60 fps but may drop below 20 fps in some spots in large, wide-open maps such as `wop_trashmap` + many bots (and in open areas on `sv_pure 1` online servers).
+- World textures are downscaled (`r_picmip 2`, 16-bit color) and large menu backgrounds / levelshots are capped at `1024px` to fit the PS Vita's 381 MiB RAM and 112 MiB VMEM budgets.
+- Online multiplayer is experimental.
+- VoIP via microphone is not implemented yet.
 
 **PS4:**
 - Framerate is usually 60 fps but may drop in large, wide-open maps.
@@ -192,7 +205,6 @@ seta trigger_deadzone "0.25"     // PS4/PS5 analog L2/R2 triggers
 
 **PS5:**
 - VoIP via DualSense is experimental.
-
 
 ## Building from Source
 
@@ -212,6 +224,17 @@ cmake --build build-wiiu -j$(nproc)
 ```
 Produces `build-wiiu/wop.rpx` and `build-wiiu/wop.wuhb`.
 
+### PS Vita (`VitaSDK` + `vitaGL`)
+Requires [VitaSDK](https://vitasdk.org) with `vdpm` packages (`vitaGL`, `vitaShaRK`, `SceShaccCgExt`, `libmathneon`, `libogg`, `libvorbis`, `libpng`, `libjpeg-turbo`, `zlib`).
+
+```bash
+export VITASDK=/usr/local/vitasdk
+export PATH=${VITASDK}/bin:${PATH}
+
+cmake -S . -B build-vita -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/vita.cmake -DCMAKE_BUILD_TYPE=Release
+cmake --build build-vita -j$(nproc)
+```
+Produces `build-vita/eboot.bin` and `build-vita/wop-vita.vpk`.
 
 
 ### PS4 (`OpenOrbis PS4 Toolchain`)
@@ -258,7 +281,7 @@ These ports started from the question: *Can an LLM running locally on a jailbrok
 **General**:
 - [World of Padman](https://worldofpadman.net) & [PadWorld Entertainment](https://worldofpadman.net/about/team/)
 - [mgerhardy](https://github.com/mgerhardy) for long-term maintenance of the engine on [github](https://github.com/PadWorld-Entertainment/worldofpadman)
-- id Software & the [ioquake3](https://ioquake3.org) team for the underlying engine
+- id Software & the [ioQuake3](https://ioquake3.org) team for the underlying engine
 - [Covid-19 pandemic](https://en.wikipedia.org/wiki/COVID-19_pandemic) for making me buy a Wii U as the first gaming console I ever owned
 - [GBAtemp.net](https://gbatemp.net) for helping me modding it
 - [Stray](https://annapurnainteractive.com/games/stray): the only reason I bought a PS4 in the first place
@@ -269,6 +292,12 @@ These ports started from the question: *Can an LLM running locally on a jailbrok
 - [ioQuake3-U](https://github.com/Mayo1970/ioQuake3-U) by Mayo1970
 - [devkitPro](https://devkitpro.org) & the [wut](https://github.com/devkitPro/wut) contributors for the Wii U toolchain
 - [Maschell](https://github.com/maschell) (Aroma), [GaryOderNichts](https://github.com/GaryOderNichts), [FIX94](https://github.com/fix94)
+
+**PS Vita**:
+- [vitaQuakeIII](https://github.com/Rinnegatamante/vitaQuakeIII)
+- [Rinnegatamante](https://github.com/Rinnegatamante) for [vitaGL](https://github.com/rinnegatamante/vitagl), [VitaDB](https://www.rinnegatamante.eu/vitadb), and all his contributions on which most PS Vita game ports silently rely
+- [VitaSDK](https://vitasdk.org) team for the open-source PS Vita toolchain & `vdpm` packages
+- [Team Molecule](https://henkaku.xyz),  [theflow0](https://github.com/theofficialflow) (VitaShell), [GrapheneCt](https://github.com/GrapheneCt) (CapUnlocker) & [Electry](https://github.com/Electry) (PSVshell)
 
 **PS4**:
 - [ioQuake3-PS4](https://github.com/Mayo1970/ioQuake3-PS4) by Mayo1970
@@ -285,7 +314,7 @@ These ports started from the question: *Can an LLM running locally on a jailbrok
 
 ## Legal
 
-- **Source Code:** Derived from [ioquake3](https://ioquake3.org), [ioQuake3-U](https://github.com/Mayo1970/ioQuake3-U), [ioQuake3-PS4](https://github.com/Mayo1970/ioQuake3-PS4), [PS5_Quake3e](https://github.com/griches/PS5_Quake3e), and [World of Padman](https://github.com/PadWorld-Entertainment/worldofpadman), distributed under the **GNU General Public License v2.0 (GPLv2)**. See `COPYING.txt` for full license terms.
+- **Source Code:** Derived from [ioQuake3](https://ioquake3.org), [ioQuake3-U](https://github.com/Mayo1970/ioQuake3-U), [ioQuake3-PS4](https://github.com/Mayo1970/ioQuake3-PS4), [PS5_Quake3e](https://github.com/griches/PS5_Quake3e), and [World of Padman](https://github.com/PadWorld-Entertainment/worldofpadman), distributed under the **GNU General Public License v2.0 (GPLv2)**. See `COPYING.txt` for full license terms.
 - **Game Assets:** All World of Padman maps, models, textures, sounds, and `.pk3` files remain the intellectual property of their respective creators and are **not** licensed under the GPLv2. They are excluded from this repository and must be supplied separately by the user.
 
 ---
@@ -331,7 +360,7 @@ version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct).
 
 ## Credits
 
-World of PADMAN is powered by a modified id Tech 3 graphics engine based on [ioquake3](https://ioquake3.org/) and has all the associated features. We would like to thank everyone who contributed to the [ioq3 project](https://github.com/ioquake/ioq3). Since 2001, various programmers have contributed to the source code of World of PADMAN.
+World of PADMAN is powered by a modified id Tech 3 graphics engine based on [ioQuake3](https://ioquake3.org/) and has all the associated features. We would like to thank everyone who contributed to the [ioq3 project](https://github.com/ioquake/ioq3). Since 2001, various programmers have contributed to the source code of World of PADMAN.
 
 * Stefan Langer
 * [Uwe Koch](https://github.com/seldomU)
