@@ -18,7 +18,7 @@ target_link_libraries(${PROJECT_NAME}
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
   COMMAND "${VITASDK}/bin/vita-elf-create" "$<TARGET_FILE:${PROJECT_NAME}>" "${CMAKE_BINARY_DIR}/wop.velf"
   COMMAND "${VITASDK}/bin/vita-make-fself" -s "${CMAKE_BINARY_DIR}/wop.velf" "${CMAKE_BINARY_DIR}/eboot.bin"
-  COMMAND "${VITASDK}/bin/vita-mksfoex" -d ATTRIBUTE2=12 -s TITLE_ID=WOPV00001 "World of Padman" "${CMAKE_BINARY_DIR}/param.sfo"
-  COMMAND "${VITASDK}/bin/vita-pack-vpk" -s "${CMAKE_BINARY_DIR}/param.sfo" -b "${CMAKE_BINARY_DIR}/eboot.bin" "${CMAKE_BINARY_DIR}/wop-vita.vpk"
+  COMMAND "${VITASDK}/bin/vita-mksfoex" -d ATTRIBUTE2=12 -s TITLE_ID=WOPV00001 -s APP_VER=01.00 "World of Padman" "${CMAKE_BINARY_DIR}/param.sfo"
+  COMMAND "${VITASDK}/bin/vita-pack-vpk" -s "${CMAKE_BINARY_DIR}/param.sfo" -b "${CMAKE_BINARY_DIR}/eboot.bin" -a "${CMAKE_SOURCE_DIR}/misc/psvita/icon0.png=sce_sys/icon0.png" -a "${CMAKE_SOURCE_DIR}/misc/psvita/livearea/contents/bg.png=sce_sys/livearea/contents/bg.png" -a "${CMAKE_SOURCE_DIR}/misc/psvita/livearea/contents/startup.png=sce_sys/livearea/contents/startup.png" -a "${CMAKE_SOURCE_DIR}/misc/psvita/livearea/contents/template.xml=sce_sys/livearea/contents/template.xml" "${CMAKE_BINARY_DIR}/wop-vita.vpk"
   COMMENT "Creating PS Vita eboot.bin & wop-vita.vpk"
 )
