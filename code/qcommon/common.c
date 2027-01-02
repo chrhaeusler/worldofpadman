@@ -3035,9 +3035,10 @@ void Com_Frame(void) {
 		{
 			static int s_lastProfMs = 0;
 			int nowMs = Sys_Milliseconds();
-			if (nowMs - s_lastProfMs >= 1000) {
-				s_lastProfMs = nowMs;
-				sceClibPrintf("[VITA-PROF] all:%3i sv:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n", all, sv, cl, time_game, time_frontend, time_backend);
+			static int s_spikeLog = 0;
+			if ((nowMs - s_lastProfMs >= 1000) || (all >= 80 && s_spikeLog < 30)) {
+				if (all >= 80) s_spikeLog++; else s_lastProfMs = nowMs;
+				sceClibPrintf("[VITA-PROF%s] all:%3i sv:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n", all >= 80 ? "-SPIKE" : "", all, sv, cl, time_game, time_frontend, time_backend);
 			}
 		}
 #endif

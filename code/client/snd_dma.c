@@ -30,6 +30,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  *****************************************************************************/
 
 #include "snd_local.h"
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
+
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
+
 #include "snd_codec.h"
 #include "client.h"
 
@@ -338,7 +346,7 @@ static sfxHandle_t S_Base_RegisterSound(const char *name, qboolean compressed) {
 	sfx->inMemory = qfalse;
 	sfx->soundCompressed = compressed;
 
-#if !defined(__WIIU__) && !defined(__vita__)
+#if !defined(__WIIU__)
 	S_memoryLoad(sfx);
 #else
 	{
@@ -515,9 +523,19 @@ static void S_Base_StartSoundEx(vec3_t origin, int entityNum, int entchannel, sf
 
 	sfx = &s_knownSfx[sfxHandle];
 
+#ifdef __vita__
+	if (sfx->inMemory == qfalse) {
+		int t0 = Sys_Milliseconds();
+		S_memoryLoad(sfx);
+		int dt = Sys_Milliseconds() - t0;
+		static int s_sndLog = 0;
+		if (dt >= 15 && s_sndLog < 30) { s_sndLog++; sceClibPrintf("[VITA-SPIKE-SND] %s took %d ms\n", sfx->soundName, dt); }
+	}
+#else
 	if (sfx->inMemory == qfalse) {
 		S_memoryLoad(sfx);
 	}
+#endif
 
 	if (s_show->integer == 1) {
 		Com_Printf("%i : %s\n", s_paintedtime, sfx->soundName);

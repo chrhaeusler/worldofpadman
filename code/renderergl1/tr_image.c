@@ -21,6 +21,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_image.c
 #include "tr_local.h"
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
+
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
+
 #if defined(WIIU_GX2BE)
 extern void WiiU_Snd_SetPaused(qboolean paused);
 #endif
@@ -1378,6 +1386,9 @@ image_t *R_FindImageFile(const char *name, imgType_t type, imgFlags_t flags) {
 	WiiU_Snd_SetPaused(qtrue);
 #endif
 #if defined(__WIIU__) || defined(__vita__)
+#ifdef __vita__
+	int tImg0 = ri.Milliseconds();
+#endif
 	pic = WiiU_PicLookup(name, &width, &height);
 	if (!pic) {
 		pic = WiiU_SdPackLoad(name, &width, &height);
@@ -1401,6 +1412,9 @@ image_t *R_FindImageFile(const char *name, imgType_t type, imgFlags_t flags) {
 	}
 	image = R_CreateImage(name, pic, width, height, type, flags, 0);
 	ri.Free(pic);
+#ifdef __vita__
+	{ int dtImg = ri.Milliseconds() - tImg0; static int s_imgLog = 0; if (dtImg >= 30 && tr.worldMapLoaded && s_imgLog < 20) { s_imgLog++; sceClibPrintf("[VITA-SPIKE-IMG] %s took %d ms\n", name, dtImg); } }
+#endif
 	return image;
 }
 
