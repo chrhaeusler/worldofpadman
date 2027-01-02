@@ -22,6 +22,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // cl_cgame.c  -- client system interaction with client game
 
 #include "client.h"
+#ifdef __vita__
+#include "../psvita/vita_qvm_abi.h"
+#endif
 
 #include "../botlib/botlib.h"
 
@@ -484,16 +487,48 @@ static intptr_t CL_CgameSystemCalls(intptr_t *args) {
 	case CG_CM_TRANSFORMEDPOINTCONTENTS:
 		return CM_TransformedPointContents(VMA(1), args[2], VMA(3), VMA(4));
 	case CG_CM_BOXTRACE:
+#ifdef __vita__
+		if (VM_IsBytecode(cgvm)) {
+			trace_t hostTrace;
+			CM_BoxTrace(&hostTrace, VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], /*int capsule*/ qfalse);
+			Vita_QVM_WriteTrace(VMA(1), &hostTrace);
+			return 0;
+		}
+#endif
 		CM_BoxTrace(VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], /*int capsule*/ qfalse);
 		return 0;
 	case CG_CM_CAPSULETRACE:
+#ifdef __vita__
+		if (VM_IsBytecode(cgvm)) {
+			trace_t hostTrace;
+			CM_BoxTrace(&hostTrace, VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], /*int capsule*/ qtrue);
+			Vita_QVM_WriteTrace(VMA(1), &hostTrace);
+			return 0;
+		}
+#endif
 		CM_BoxTrace(VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], /*int capsule*/ qtrue);
 		return 0;
 	case CG_CM_TRANSFORMEDBOXTRACE:
+#ifdef __vita__
+		if (VM_IsBytecode(cgvm)) {
+			trace_t hostTrace;
+			CM_TransformedBoxTrace(&hostTrace, VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9), /*int capsule*/ qfalse);
+			Vita_QVM_WriteTrace(VMA(1), &hostTrace);
+			return 0;
+		}
+#endif
 		CM_TransformedBoxTrace(VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9),
 							   /*int capsule*/ qfalse);
 		return 0;
 	case CG_CM_TRANSFORMEDCAPSULETRACE:
+#ifdef __vita__
+		if (VM_IsBytecode(cgvm)) {
+			trace_t hostTrace;
+			CM_TransformedBoxTrace(&hostTrace, VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9), /*int capsule*/ qtrue);
+			Vita_QVM_WriteTrace(VMA(1), &hostTrace);
+			return 0;
+		}
+#endif
 		CM_TransformedBoxTrace(VMA(1), VMA(2), VMA(3), VMA(4), VMA(5), args[6], args[7], VMA(8), VMA(9),
 							   /*int capsule*/ qtrue);
 		return 0;
@@ -552,6 +587,14 @@ static intptr_t CL_CgameSystemCalls(intptr_t *args) {
 		re.ClearScene();
 		return 0;
 	case CG_R_ADDREFENTITYTOSCENE:
+#ifdef __vita__
+		if (VM_IsBytecode(cgvm)) {
+			refEntity_t hostEnt;
+			Vita_QVM_ReadRefEntity(&hostEnt, VMA(1));
+			re.AddRefEntityToScene(&hostEnt);
+			return 0;
+		}
+#endif
 		re.AddRefEntityToScene(VMA(1));
 		return 0;
 	case CG_R_ADDPOLYTOSCENE:
@@ -583,6 +626,12 @@ static intptr_t CL_CgameSystemCalls(intptr_t *args) {
 	case CG_R_LERPTAG:
 		return re.LerpTag(VMA(1), args[2], args[3], args[4], VMF(5), VMA(6));
 	case CG_GETGLCONFIG:
+#ifdef __vita__
+		if (VM_IsBytecode(cgvm)) {
+			Vita_QVM_WriteGlconfig(VMA(1), &cls.glconfig);
+			return 0;
+		}
+#endif
 		CL_GetGlconfig(VMA(1));
 		return 0;
 	case CG_GETGAMESTATE:
@@ -592,6 +641,14 @@ static intptr_t CL_CgameSystemCalls(intptr_t *args) {
 		CL_GetCurrentSnapshotNumber(VMA(1), VMA(2));
 		return 0;
 	case CG_GETSNAPSHOT:
+#ifdef __vita__
+		if (VM_IsBytecode(cgvm)) {
+			snapshot_t hostSnap;
+			qboolean ok = CL_GetSnapshot(args[1], &hostSnap);
+			if (ok) Vita_QVM_WriteSnapshot(VMA(2), &hostSnap);
+			return ok;
+		}
+#endif
 		return CL_GetSnapshot(args[1], VMA(2));
 	case CG_GETSERVERCOMMAND:
 		return CL_GetServerCommand(args[1]);

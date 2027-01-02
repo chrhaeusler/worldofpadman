@@ -21,6 +21,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "client.h"
+#ifdef __vita__
+#include "../psvita/vita_qvm_abi.h"
+#endif
 
 #include "../botlib/botlib.h"
 
@@ -795,6 +798,14 @@ static intptr_t CL_UISystemCalls(intptr_t *args) {
 		return 0;
 
 	case UI_R_ADDREFENTITYTOSCENE:
+#ifdef __vita__
+		if (VM_IsBytecode(uivm)) {
+			refEntity_t hostEnt;
+			Vita_QVM_ReadRefEntity(&hostEnt, VMA(1));
+			re.AddRefEntityToScene(&hostEnt);
+			return 0;
+		}
+#endif
 		re.AddRefEntityToScene(VMA(1));
 		return 0;
 
@@ -880,6 +891,12 @@ static intptr_t CL_UISystemCalls(intptr_t *args) {
 		return 0;
 
 	case UI_GETGLCONFIG:
+#ifdef __vita__
+		if (VM_IsBytecode(uivm)) {
+			Vita_QVM_WriteGlconfig(VMA(1), &cls.glconfig);
+			return 0;
+		}
+#endif
 		CL_GetGlconfig(VMA(1));
 		return 0;
 
