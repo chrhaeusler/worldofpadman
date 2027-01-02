@@ -2071,7 +2071,7 @@ int BotAIStartFrame(int time) {
 	if (bot_memorydump.integer) {
 		trap_BotLibVarSet("memorydump", "1");
 		trap_Cvar_Set("bot_memorydump", "0");
-		Com_Printf("bstates %lu one state %lu ratio %f\n", sizeof(botstates), sizeof(bot_state_t),
+		Com_Printf("bstates %zu one state %zu ratio %f\n", sizeof(botstates), sizeof(bot_state_t),
 				 (double)sizeof(botstates) / sizeof(bot_state_t));
 	}
 	if (bot_saveroutingcache.integer) {
@@ -2107,8 +2107,14 @@ int BotAIStartFrame(int time) {
 	else
 		thinktime = bot_thinktime.integer;
 
+#ifdef __vita__
+	qboolean didBotLibUpdate = qfalse;
+#endif
 	// update the bot library
 	if (botlib_residual >= thinktime) {
+#ifdef __vita__
+		didBotLibUpdate = qtrue;
+#endif
 		botlib_residual -= thinktime;
 
 		trap_BotLibStartFrame((float)time / 1000);
@@ -2180,9 +2186,14 @@ int BotAIStartFrame(int time) {
 
 	// execute scheduled bot AI
 #ifdef __vita__
-	int botsThoughtThisFrame = 0;
-#endif
+	int botsThoughtThisFrame = didBotLibUpdate ? 1 : 0;
+	static int s_botTurn = 0;
+	int bSlot;
+	for (bSlot = 0; bSlot < MAX_CLIENTS && botsThoughtThisFrame < 1; bSlot++) {
+		i = (s_botTurn + bSlot) % MAX_CLIENTS;
+#else
 	for (i = 0; i < MAX_CLIENTS; i++) {
+#endif
 		if (!botstates[i] || !botstates[i]->inuse) {
 			continue;
 		}
@@ -2199,6 +2210,7 @@ int BotAIStartFrame(int time) {
 				botstates[i]->frametime = time; // cyr, clock frame duration
 				BotAI(i, (float)thinktime / 1000);
 #ifdef __vita__
+				s_botTurn = (i + 1) % MAX_CLIENTS;
 				if (++botsThoughtThisFrame >= 1) break;
 #endif
 			}

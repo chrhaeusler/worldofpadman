@@ -1,5 +1,4 @@
 #ifdef __vita__
-int g_vitaRbMs = 0, g_vitaSwapMs = 0;
 #endif
 /*
 ===========================================================================
@@ -55,28 +54,7 @@ R_PerformanceCounters
 =====================
 */
 static void R_PerformanceCounters(void) {
-	#ifdef __vita__
-	{
-		static int s_lastRProfMs = 0;
-		int nowMs = ri.Milliseconds();
-		extern int g_vitaRbMs, g_vitaSwapMs;
-		if (!backEnd.projection2D && backEnd.pc.c_shaders > 20 && nowMs - s_lastRProfMs >= 1000) {
-			s_lastRProfMs = nowMs;
-			sceClibPrintf("[VITA-PROF] draws:%i surfs:%i leafs:%i verts:%i tris:%i feMs:%i rbMs:%i swapMs:%i\n",
-				backEnd.pc.c_shaders, backEnd.pc.c_surfaces, tr.pc.c_leafs, backEnd.pc.c_vertexes, backEnd.pc.c_indexes / 3, tr.frontEndMsec, g_vitaRbMs, g_vitaSwapMs);
-		}
-	}
-#endif
 	if (!r_speeds->integer) {
-#if 0
-		static int s_lastRProfMs = 0;
-		int nowMs = ri.Milliseconds();
-		if (!backEnd.projection2D && backEnd.pc.c_shaders > 20 && nowMs - s_lastRProfMs >= 1000) {
-			s_lastRProfMs = nowMs;
-			sceClibPrintf("[VITA-PROF] draws:%i surfs:%i leafs:%i verts:%i tris:%i\n",
-						  backEnd.pc.c_shaders, backEnd.pc.c_surfaces, tr.pc.c_leafs, backEnd.pc.c_vertexes, backEnd.pc.c_indexes / 3);
-		}
-#endif
 		// clear the counters even if we aren't printing
 		Com_Memset(&tr.pc, 0, sizeof(tr.pc));
 		Com_Memset(&backEnd.pc, 0, sizeof(backEnd.pc));
