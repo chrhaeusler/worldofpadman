@@ -484,7 +484,7 @@ static void SCR_DrawScreenField(stereoFrame_t stereoFrame) {
 	if (cl_debuggraph->integer || cl_timegraph->integer || cl_debugMove->integer) {
 		SCR_DrawDebugGraph();
 	}
-#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	{
 		extern void Con_OSK_Draw(void);
 		float toastAlpha = 0.0f;
@@ -496,7 +496,7 @@ static void SCR_DrawScreenField(stereoFrame_t stereoFrame) {
 			WiiU_GamepadMap_Frame();
 		}
 #endif
-#if defined(__PS5__) || defined(__PS4__)
+#if defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 		{
 			extern void PS5_Input_DrawOverlay(void);
 			PS5_Input_DrawOverlay();

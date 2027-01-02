@@ -21,6 +21,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_image.c
 #include "tr_local.h"
+
+#ifdef __vita__
+#include <psp2/kernel/clib.h>
+#endif
+
 #if defined(WIIU_GX2BE)
 extern void WiiU_Snd_SetPaused(qboolean paused);
 #endif
@@ -319,8 +324,14 @@ static void ResampleTexture(unsigned *in, int inwidth, int inheight, unsigned *o
 	}
 
 	for (i = 0; i < outheight; i++, out += outwidth) {
-		inrow = in + inwidth * (int)((i + 0.25) * inheight / outheight);
-		inrow2 = in + inwidth * (int)((i + 0.75) * inheight / outheight);
+		{
+			int y1 = (int)((i + 0.25) * inheight / outheight);
+			int y2 = (int)((i + 0.75) * inheight / outheight);
+			if (y1 >= inheight) y1 = inheight - 1;
+			if (y2 >= inheight) y2 = inheight - 1;
+			inrow = in + inwidth * y1;
+			inrow2 = in + inwidth * y2;
+		}
 		for (j = 0; j < outwidth; j++) {
 			pix1 = (byte *)inrow + p1[j];
 			pix2 = (byte *)inrow + p2[j];
@@ -619,6 +630,32 @@ static void Upload32(unsigned *data, int width, int height, qboolean mipmap, qbo
 	GLenum type = GL_UNSIGNED_BYTE;
 	float rMax = 0, gMax = 0, bMax = 0;
 
+#if defined(__vita__) || defined(VITA)
+	while (width > 1024 || height > 1024) {
+		int nw = (width > 1) ? (width >> 1) : 1;
+		int nh = (height > 1) ? (height >> 1) : 1;
+		int y, x;
+		for (y = 0; y < nh; y++) {
+			int sy = y * 2;
+			int sy1 = (sy + 1 < height) ? (sy + 1) : sy;
+			for (x = 0; x < nw; x++) {
+				int sx = x * 2;
+				int sx1 = (sx + 1 < width) ? (sx + 1) : sx;
+				const byte *p00 = (const byte *)(data + sy * width + sx);
+				const byte *p10 = (const byte *)(data + sy * width + sx1);
+				const byte *p01 = (const byte *)(data + sy1 * width + sx);
+				const byte *p11 = (const byte *)(data + sy1 * width + sx1);
+				byte *dst = (byte *)(data + y * nw + x);
+				dst[0] = (byte)((p00[0] + p10[0] + p01[0] + p11[0]) >> 2);
+				dst[1] = (byte)((p00[1] + p10[1] + p01[1] + p11[1]) >> 2);
+				dst[2] = (byte)((p00[2] + p10[2] + p01[2] + p11[2]) >> 2);
+				dst[3] = (byte)((p00[3] + p10[3] + p01[3] + p11[3]) >> 2);
+			}
+		}
+		width = nw;
+		height = nh;
+	}
+#endif
 #if defined(WIIU_GX2BE)
 	if (mipmap || picmip) {
 		for (scaled_width = 1; scaled_width < width; scaled_width <<= 1);
@@ -867,7 +904,11 @@ static void Upload32(unsigned *data, int width, int height, qboolean mipmap, qbo
 		int miplevel;
 
 		miplevel = 0;
+#if defined(__vita__) || defined(__WIIU__)
+		while (scaled_width > 4 && scaled_height > 4) {
+#else
 		while (scaled_width > 1 || scaled_height > 1) {
+#endif
 			R_MipMap((byte *)scaledBuffer, scaled_width, scaled_height);
 			scaled_width >>= 1;
 			scaled_height >>= 1;
@@ -911,7 +952,9 @@ done:
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	}
 
+#ifndef __vita__
 	GL_CheckErrors();
+#endif
 
 #endif
 	if (formatBuffer != 0)
@@ -932,6 +975,9 @@ This is the only way any image_t are created
 image_t *R_CreateImage(const char *name, byte *pic, int width, int height, imgType_t type, imgFlags_t flags,
 					   int internalFormat) {
 	image_t *image;
+#ifdef __vita__
+	Vita_SyncRenderThread();
+#endif
 	qboolean isLightmap = qfalse;
 	long hash;
 	int glWrapClampMode;
@@ -1102,11 +1148,15 @@ Finds or loads the given image.
 Returns NULL if it fails, not a default image.
 ==============
 */
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 #include <zlib.h>
 typedef struct wiiu_pic_cache_s { char name[MAX_QPATH]; int width, height, fmt; uint16_t *p16; struct wiiu_pic_cache_s *next, *fifoPrev, *fifoNext; } wiiu_pic_cache_t;
 #define WIIU_PIC_CACHE_HASH 256
+#ifdef __vita__
+#define WIIU_PIC_RAM_LIMIT (4 * 1024 * 1024)
+#else
 #define WIIU_PIC_RAM_LIMIT (64 * 1024 * 1024)
+#endif
 static wiiu_pic_cache_t *s_picCache[WIIU_PIC_CACHE_HASH], *s_picFifoHead = NULL, *s_picFifoTail = NULL;
 static size_t s_picCacheBytes = 0;
 
@@ -1185,15 +1235,25 @@ static int s_sdAtEnd = 1;
 static char s_sdGameDir[MAX_QPATH];
 
 static void WiiU_SdPackInit(void) {
-	extern void WHBLogPrintf(const char *fmt, ...);
+	#ifdef __vita__
+extern void PSVita_LogWrite(const char *msg);
+#define WHBLogPrintf(...) PSVita_LogWrite(va(__VA_ARGS__))
+#else
+extern void WHBLogPrintf(const char *fmt, ...);
+#endif
 	char game[MAX_QPATH], path[256]; int hdr[2], cnt = 0;
 	ri.Cvar_VariableStringBuffer("fs_game", game, sizeof(game));
 	if (!game[0]) Q_strncpyz(game, "wop", sizeof(game));
 	if (s_sdFile && !Q_stricmp(s_sdGameDir, game)) return;
 	if (s_sdFile) { int b; fclose(s_sdFile); s_sdFile = NULL; for (b = 0; b < WIIU_PIC_CACHE_HASH; b++) { wiiu_sd_idx_t *e = s_sdIdx[b]; while (e) { wiiu_sd_idx_t *nx = e->next; free(e); e = nx; } s_sdIdx[b] = NULL; } }
 	Q_strncpyz(s_sdGameDir, game, sizeof(s_sdGameDir));
+	#ifdef __vita__
+	Com_sprintf(path, sizeof(path), "ux0:data/wop/%s/texcache.bin", game);
+#else
 	Com_sprintf(path, sizeof(path), "fs:/vol/external01/wop/%s/texcache.bin", game);
+#endif
 	s_sdFile = fopen(path, "r+b");
+	if (s_sdFile) setvbuf(s_sdFile, NULL, _IOFBF, 65536);
 	if (!s_sdFile || fread(hdr, sizeof(int), 2, s_sdFile) != 2 || (unsigned int)hdr[0] != WIIU_SD_MAGIC || hdr[1] != 2) {
 		if (s_sdFile) fclose(s_sdFile);
 		s_sdFile = fopen(path, "w+b");
@@ -1229,8 +1289,13 @@ static byte *WiiU_SdPackLoad(const char *n, int *w, int *h) {
 			if (!zb || fread(zb, 1, (size_t)e->compSz, s_sdFile) != (size_t)e->compSz || uncompress((Bytef *)p16, &dl, zb, (uLong)e->compSz) != Z_OK || dl != (uLongf)rawSz) { if (zb) free(zb); free(p16); ri.Free(rgba); return NULL; }
 			free(zb);
 		} else if (fread(p16, 1, rawSz, s_sdFile) != rawSz) { free(p16); ri.Free(rgba); return NULL; }
-		if (e->fmt == 1) for (k = 0; k < px; k++) { uint16_t v = p16[k]; rgba[k*4]=((v>>11)&31)*255/31; rgba[k*4+1]=((v>>5)&63)*255/63; rgba[k*4+2]=(v&31)*255/31; rgba[k*4+3]=255; }
-		else for (k = 0; k < px; k++) { uint16_t v = p16[k]; rgba[k*4]=((v>>12)&15)*17; rgba[k*4+1]=((v>>8)&15)*17; rgba[k*4+2]=((v>>4)&15)*17; rgba[k*4+3]=(v&15)*17; }
+		{
+			static byte lut5[32], lut6[64], lutInit = 0;
+			uint32_t *dst32 = (uint32_t *)rgba;
+			if (!lutInit) { int j; for (j = 0; j < 32; j++) lut5[j] = (byte)((j * 255 + 15) / 31); for (j = 0; j < 64; j++) lut6[j] = (byte)((j * 255 + 31) / 63); lutInit = 1; }
+			if (e->fmt == 1) for (k = 0; k < px; k++) { uint16_t v = p16[k]; dst32[k] = (uint32_t)lut5[(v >> 11) & 31] | ((uint32_t)lut6[(v >> 5) & 63] << 8) | ((uint32_t)lut5[v & 31] << 16) | 0xFF000000u; }
+			else for (k = 0; k < px; k++) { uint16_t v = p16[k]; dst32[k] = ((uint32_t)((v >> 12) & 15) * 17u) | (((uint32_t)((v >> 8) & 15) * 17u) << 8) | (((uint32_t)((v >> 4) & 15) * 17u) << 16) | (((uint32_t)(v & 15) * 17u) << 24); }
+		}
 		free(p16); *w = e->width; *h = e->height; return rgba;
 	}
 	return NULL;
@@ -1317,7 +1382,7 @@ image_t *R_FindImageFile(const char *name, imgType_t type, imgFlags_t flags) {
 	#if defined(WIIU_GX2BE)
 	WiiU_Snd_SetPaused(qtrue);
 #endif
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	pic = WiiU_PicLookup(name, &width, &height);
 	if (!pic) {
 		pic = WiiU_SdPackLoad(name, &width, &height);

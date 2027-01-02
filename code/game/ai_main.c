@@ -2071,7 +2071,7 @@ int BotAIStartFrame(int time) {
 	if (bot_memorydump.integer) {
 		trap_BotLibVarSet("memorydump", "1");
 		trap_Cvar_Set("bot_memorydump", "0");
-		Com_Printf("bstates %lu one state %lu ratio %f\n", sizeof(botstates), sizeof(bot_state_t),
+		Com_Printf("bstates %zu one state %zu ratio %f\n", sizeof(botstates), sizeof(bot_state_t),
 				 (double)sizeof(botstates) / sizeof(bot_state_t));
 	}
 	if (bot_saveroutingcache.integer) {
@@ -2082,9 +2082,15 @@ int BotAIStartFrame(int time) {
 	// check if bot interbreeding is activated
 	BotInterbreeding();
 	// cap the bot think time
+#ifdef __vita__
+	if (bot_thinktime.integer > 400) {
+		trap_Cvar_Set("bot_thinktime", "400");
+	}
+#else
 	if (bot_thinktime.integer > 200) {
 		trap_Cvar_Set("bot_thinktime", "200");
 	}
+#endif
 	// if the bot think time changed we should reschedule the bots
 	if (bot_thinktime.integer != lastbotthink_time) {
 		lastbotthink_time = bot_thinktime.integer;
@@ -2101,8 +2107,14 @@ int BotAIStartFrame(int time) {
 	else
 		thinktime = bot_thinktime.integer;
 
+#ifdef __vita__
+	qboolean didBotLibUpdate = qfalse;
+#endif
 	// update the bot library
 	if (botlib_residual >= thinktime) {
+#ifdef __vita__
+		didBotLibUpdate = qtrue;
+#endif
 		botlib_residual -= thinktime;
 
 		trap_BotLibStartFrame((float)time / 1000);
@@ -2173,7 +2185,15 @@ int BotAIStartFrame(int time) {
 	BotAIObserve(); // choose a bot to observe
 
 	// execute scheduled bot AI
+#ifdef __vita__
+	int botsThoughtThisFrame = didBotLibUpdate ? 1 : 0;
+	static int s_botTurn = 0;
+	int bSlot;
+	for (bSlot = 0; bSlot < MAX_CLIENTS && botsThoughtThisFrame < 1; bSlot++) {
+		i = (s_botTurn + bSlot) % MAX_CLIENTS;
+#else
 	for (i = 0; i < MAX_CLIENTS; i++) {
+#endif
 		if (!botstates[i] || !botstates[i]->inuse) {
 			continue;
 		}
@@ -2189,6 +2209,10 @@ int BotAIStartFrame(int time) {
 			if (g_entities[i].client->pers.connected == CON_CONNECTED) {
 				botstates[i]->frametime = time; // cyr, clock frame duration
 				BotAI(i, (float)thinktime / 1000);
+#ifdef __vita__
+				s_botTurn = (i + 1) % MAX_CLIENTS;
+				if (++botsThoughtThisFrame >= 1) break;
+#endif
 			}
 		}
 	}

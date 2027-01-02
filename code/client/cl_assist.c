@@ -1,6 +1,6 @@
 #include "client.h"
 
-#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 // turn180, ADS slowdown and aim assist, ported from the Xbox port.
 #ifdef __WIIU__
 extern int WiiU_Input_NunchukActive( void );

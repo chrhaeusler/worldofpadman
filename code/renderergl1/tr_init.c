@@ -951,7 +951,7 @@ static void R_Register(void) {
 	r_ext_texture_filter_anisotropic = ri.Cvar_Get("r_ext_texture_filter_anisotropic", "0", CVAR_ARCHIVE | CVAR_LATCH);
 	r_ext_max_anisotropy = ri.Cvar_Get("r_ext_max_anisotropy", "2", CVAR_ARCHIVE | CVAR_LATCH);
 
-#if defined(__WIIU__)
+#if defined(__WIIU__) || defined(__vita__)
 	r_picmip = ri.Cvar_Get("r_picmip", "2", CVAR_ARCHIVE | CVAR_LATCH);
 	r_uiMaxSize = ri.Cvar_Get("r_uiMaxSize", "1024", CVAR_ARCHIVE | CVAR_LATCH);
 #else
@@ -962,7 +962,7 @@ static void R_Register(void) {
 	r_roundImagesDown = ri.Cvar_Get("r_roundImagesDown", "1", CVAR_ARCHIVE | CVAR_LATCH);
 	r_colorMipLevels = ri.Cvar_Get("r_colorMipLevels", "0", CVAR_LATCH);
 	ri.Cvar_CheckRange(r_picmip, 0, 16, qtrue);
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	r_detailTextures = ri.Cvar_Get("r_detailtextures", "0", CVAR_ARCHIVE | CVAR_LATCH);
 #else
 	r_detailTextures = ri.Cvar_Get("r_detailtextures", "1", CVAR_ARCHIVE | CVAR_LATCH);
@@ -983,7 +983,7 @@ static void R_Register(void) {
 	r_customPixelAspect = ri.Cvar_Get("r_customPixelAspect", "1", CVAR_ARCHIVE | CVAR_LATCH);
 	r_simpleMipMaps = ri.Cvar_Get("r_simpleMipMaps", "1", CVAR_ARCHIVE | CVAR_LATCH);
 	r_uiFullScreen = ri.Cvar_Get("r_uifullscreen", "0", 0);
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	r_vertexLight = ri.Cvar_Get("r_vertexLight", "1", CVAR_ARCHIVE | CVAR_LATCH);
 	r_subdivisions = ri.Cvar_Get("r_subdivisions", "20", CVAR_ARCHIVE | CVAR_LATCH);
 #else
@@ -1008,8 +1008,12 @@ static void R_Register(void) {
 	//
 	// archived variables that can change at any time
 	//
+	#ifdef __vita__
+	r_lodCurveError = ri.Cvar_Get("r_lodCurveError", "1000", CVAR_CHEAT);
+#else
 	r_lodCurveError = ri.Cvar_Get("r_lodCurveError", "250", CVAR_ARCHIVE | CVAR_CHEAT);
-#ifdef __WIIU__
+#endif
+#if defined(__WIIU__) || defined(__vita__)
 	r_lodbias = ri.Cvar_Get("r_lodbias", "2", CVAR_ARCHIVE);
 	r_flares = ri.Cvar_Get("r_flares", "0", CVAR_ARCHIVE);
 #else
@@ -1017,6 +1021,7 @@ static void R_Register(void) {
 	r_flares = ri.Cvar_Get("r_flares", "1", CVAR_ARCHIVE);
 #endif
 	r_znear = ri.Cvar_Get("r_znear", "4", CVAR_CHEAT);
+	r_worldVBO = ri.Cvar_Get("r_worldVBO", "1", CVAR_ARCHIVE | CVAR_LATCH);
 	ri.Cvar_CheckRange(r_znear, 0.001f, 200, qfalse);
 	r_zproj = ri.Cvar_Get("r_zproj", "64", CVAR_ARCHIVE);
 	r_stereoSeparation = ri.Cvar_Get("r_stereoSeparation", "64", CVAR_ARCHIVE);
@@ -1024,14 +1029,14 @@ static void R_Register(void) {
 	r_fastsky = ri.Cvar_Get("r_fastsky", "0", CVAR_ARCHIVE);
 	r_inGameVideo = ri.Cvar_Get("r_inGameVideo", "1", CVAR_ARCHIVE);
 	r_drawSun = ri.Cvar_Get("r_drawSun", "0", CVAR_ARCHIVE);
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	r_dynamiclight = ri.Cvar_Get("r_dynamiclight", "0", CVAR_ARCHIVE);
 #else
 	r_dynamiclight = ri.Cvar_Get("r_dynamiclight", "1", CVAR_ARCHIVE);
 #endif
 	r_dlightBacks = ri.Cvar_Get("r_dlightBacks", "1", CVAR_ARCHIVE);
 	r_finish = ri.Cvar_Get("r_finish", "0", CVAR_ARCHIVE);
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	r_textureMode = ri.Cvar_Get("r_textureMode", "GL_LINEAR", CVAR_ARCHIVE);
 #else
 	r_textureMode = ri.Cvar_Get("r_textureMode", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE);
@@ -1132,14 +1137,23 @@ void R_Init(void) {
 	// clear all our internal state
 	Com_Memset(&tr, 0, sizeof(tr));
 	Com_Memset(&backEnd, 0, sizeof(backEnd));
+#ifdef __vita__
+	Com_Memset(tessArray, 0, sizeof(tessArray));
+#else
 	Com_Memset(&tess, 0, sizeof(tess));
+#endif
 
 	//	Swap_Init();
 
 	if ((intptr_t)tess.xyz & 15) {
 		ri.Printf(PRINT_WARNING, "tess.xyz not 16 byte aligned\n");
 	}
+#ifdef __vita__
+	Com_Memset(tessArray[0].constantColor255, 255, sizeof(tessArray[0].constantColor255));
+	Com_Memset(tessArray[1].constantColor255, 255, sizeof(tessArray[1].constantColor255));
+#else
 	Com_Memset(tess.constantColor255, 255, sizeof(tess.constantColor255));
+#endif
 
 	//
 	// init function tables
@@ -1175,11 +1189,28 @@ void R_Init(void) {
 	if (max_polyverts < MAX_POLYVERTS)
 		max_polyverts = MAX_POLYVERTS;
 
+#ifdef __vita__
+	{
+		extern backEndData_t *backEndDataPtr[VITA_SMP_FRAMES];
+		int smpIdx;
+		Vita_SyncRenderThread();
+		g_vitaActiveBackEnd = 0;
+		g_vitaRendBackEnd = 0;
+		for (smpIdx = 0; smpIdx < VITA_SMP_FRAMES; smpIdx++) {
+			ptr = ri.Hunk_Alloc(sizeof(*backEndDataPtr[smpIdx]) + sizeof(srfPoly_t) * max_polys + sizeof(polyVert_t) * max_polyverts, h_low);
+			backEndDataPtr[smpIdx] = (backEndData_t *)ptr;
+			backEndDataPtr[smpIdx]->polys = (srfPoly_t *)((char *)ptr + sizeof(*backEndDataPtr[smpIdx]));
+			backEndDataPtr[smpIdx]->polyVerts = (polyVert_t *)((char *)ptr + sizeof(*backEndDataPtr[smpIdx]) + sizeof(srfPoly_t) * max_polys);
+		}
+		backEndData = backEndDataPtr[0];
+	}
+#else
 	ptr =
 		ri.Hunk_Alloc(sizeof(*backEndData) + sizeof(srfPoly_t) * max_polys + sizeof(polyVert_t) * max_polyverts, h_low);
 	backEndData = (backEndData_t *)ptr;
 	backEndData->polys = (srfPoly_t *)((char *)ptr + sizeof(*backEndData));
 	backEndData->polyVerts = (polyVert_t *)((char *)ptr + sizeof(*backEndData) + sizeof(srfPoly_t) * max_polys);
+#endif
 	R_InitNextFrame();
 
 	InitOpenGL();
@@ -1270,6 +1301,10 @@ refexport_t *GetRefAPI(int apiVersion, refimport_t *rimp) {
 	static refexport_t re;
 
 	ri = *rimp;
+#ifdef __vita__
+	ri.Malloc = (void *(*)(int))malloc;
+	ri.Free = free;
+#endif
 
 	Com_Memset(&re, 0, sizeof(re));
 

@@ -75,6 +75,71 @@ static void R_JPGOutputMessage(j_common_ptr cinfo) {
 	ri.Printf(PRINT_ALL, "%s\n", buffer);
 }
 
+#if defined(__vita__) || defined(VITA)
+#define STBI_NO_STDIO
+#define STBI_NO_SIMD
+#define STB_IMAGE_IMPLEMENTATION
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wstringop-overflow"
+#include "../../wop-sources/PS5_VulkanTemplate/external/tinygltf/stb_image.h"
+#pragma GCC diagnostic pop
+
+void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *height) {
+	int len, w = 0, h = 0, comp = 0;
+	union { byte *b; void *v; } fbuffer;
+	stbi_uc *decoded;
+	byte *out;
+
+	len = ri.FS_ReadFile(filename, &fbuffer.v);
+	if (!fbuffer.b || len <= 0) {
+		return;
+	}
+	decoded = stbi_load_from_memory(fbuffer.b, len, &w, &h, &comp, 3);
+	ri.FS_FreeFile(fbuffer.v);
+	if (!decoded || w <= 0 || h <= 0) {
+		ri.Printf(PRINT_ALL, "R_LoadJPG(%s): stbi failed: %s\n", filename, stbi_failure_reason() ? stbi_failure_reason() : "unknown");
+		if (decoded) stbi_image_free(decoded);
+		return;
+	}
+	while (w > 1024 || h > 1024) {
+		int nw = (w > 1) ? (w >> 1) : 1;
+		int nh = (h > 1) ? (h >> 1) : 1;
+		int y, x;
+		for (y = 0; y < nh; y++) {
+			int sy = y * 2;
+			int sy1 = (sy + 1 < h) ? (sy + 1) : sy;
+			for (x = 0; x < nw; x++) {
+				int sx = x * 2;
+				int sx1 = (sx + 1 < w) ? (sx + 1) : sx;
+				const stbi_uc *p00 = decoded + (sy * w + sx) * 3;
+				const stbi_uc *p10 = decoded + (sy * w + sx1) * 3;
+				const stbi_uc *p01 = decoded + (sy1 * w + sx) * 3;
+				const stbi_uc *p11 = decoded + (sy1 * w + sx1) * 3;
+				stbi_uc *dst = decoded + (y * nw + x) * 3;
+				dst[0] = (byte)((p00[0] + p10[0] + p01[0] + p11[0]) >> 2);
+				dst[1] = (byte)((p00[1] + p10[1] + p01[1] + p11[1]) >> 2);
+				dst[2] = (byte)((p00[2] + p10[2] + p01[2] + p11[2]) >> 2);
+			}
+		}
+		w = nw;
+		h = nh;
+	}
+	out = (byte *)ri.Malloc((size_t)w * (size_t)h * 4);
+	if (out) {
+		size_t i, px = (size_t)w * (size_t)h;
+		for (i = 0; i < px; i++) {
+			out[i * 4 + 0] = decoded[i * 3 + 0];
+			out[i * 4 + 1] = decoded[i * 3 + 1];
+			out[i * 4 + 2] = decoded[i * 3 + 2];
+			out[i * 4 + 3] = 255;
+		}
+		*pic = out;
+		*width = w;
+		*height = h;
+	}
+	stbi_image_free(decoded);
+}
+#else
 void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *height) {
 	/* This struct contains the JPEG decompression parameters and pointers to
 	 * working space (which is allocated as needed by the JPEG library).
@@ -259,6 +324,8 @@ void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *heigh
 
 	/* And we're done! */
 }
+
+#endif
 
 /* Expanded data destination object for stdio output */
 

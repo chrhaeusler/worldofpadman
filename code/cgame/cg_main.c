@@ -219,7 +219,7 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 	{&cg_zoomFov, "cg_zoomfov", "22.5", CVAR_ARCHIVE},
 	{&cg_fov, "cg_fov", "90", CVAR_ARCHIVE},
 	{&cg_viewsize, "cg_viewsize", "100", CVAR_ARCHIVE},
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	{&cg_shadows, "cg_shadows", "0", CVAR_ARCHIVE},
 #else
 	{&cg_shadows, "cg_shadows", "1", CVAR_ARCHIVE},
@@ -229,7 +229,11 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 	{&cg_drawTimer, "cg_drawTimer", "0", CVAR_ARCHIVE},
 	{&cg_drawFPS, "cg_drawFPS", "0", CVAR_ARCHIVE},
 	{&cg_drawSnapshot, "cg_drawSnapshot", "0", CVAR_ARCHIVE},
+	#ifdef __vita__
+	{&cg_draw3dIcons, "cg_draw3dIcons", "0", CVAR_ARCHIVE},
+#else
 	{&cg_draw3dIcons, "cg_draw3dIcons", "1", CVAR_ARCHIVE},
+#endif
 	{&cg_mapInfoTime, "cg_mapinfotime", "8000", CVAR_ARCHIVE},
 	{&cg_showMapInfo, "cg_showmapinfo", "1", CVAR_ARCHIVE},
 	{&cg_drawAmmoWarning, "cg_drawAmmoWarning", "1", CVAR_ARCHIVE},
@@ -280,7 +284,11 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 	{&cg_teamChatHeight, "cg_teamChatHeight", "0", CVAR_ARCHIVE},
 	{&cg_forceModel, "cg_forceModel", "0", CVAR_ARCHIVE},
 	{&cg_predictItems, "cg_predictItems", "1", CVAR_ARCHIVE},
+	#ifdef __vita__
+	{&cg_deferPlayers, "cg_deferPlayers", "0", CVAR_ARCHIVE},
+#else
 	{&cg_deferPlayers, "cg_deferPlayers", "1", CVAR_ARCHIVE},
+#endif
 	{&cg_drawTeamOverlay, "cg_drawTeamOverlay", "1", CVAR_ARCHIVE},
 	{&cg_teamOverlayUserinfo, "teamoverlay", "0", CVAR_ROM | CVAR_USERINFO},
 	{&cg_stats, "cg_stats", "0", 0},
@@ -335,7 +343,7 @@ static cvarTable_t cvarTable[] = {	   // bk001129
 
 	{&cg_timestamps, "cg_timestamps", "0", CVAR_ARCHIVE},
 
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__vita__)
 	{&cg_drawLensflare, "cg_drawLensflare", "0", CVAR_ARCHIVE},
 #else
 	{&cg_drawLensflare, "cg_drawLensflare", "1", CVAR_ARCHIVE},
@@ -837,7 +845,11 @@ static void CG_RegisterSounds(void) {
 	Q_strncpyz(items, CG_ConfigString(CS_ITEMS), sizeof(items));
 
 	for (i = 1; i < bg_numItems; i++) {
-		if (items[i] == '1' || cg_buildScript.integer) {
+		if (items[i] == '1' || cg_buildScript.integer
+#ifdef __vita__
+			|| bg_itemlist[i].giType == IT_WEAPON || bg_itemlist[i].giType == IT_AMMO
+#endif
+		) {
 			CG_RegisterItemSounds(i);
 		}
 	}
@@ -1133,7 +1145,11 @@ static void CG_RegisterGraphics(void) {
 	{
 		int t_it0 = trap_Milliseconds();
 		for (i = 1; i < bg_numItems; i++) {
-			if (items[i] == '1' || cg_buildScript.integer) {
+			if (items[i] == '1' || cg_buildScript.integer
+#ifdef __vita__
+				|| (bg_itemlist[i].giType == IT_WEAPON && (bg_itemlist[i].giTag == WP_PUNCHY || bg_itemlist[i].giTag == WP_NIPPER))
+#endif
+			) {
 				CG_LoadingItem(i);
 				CG_RegisterItemVisuals(i);
 			}

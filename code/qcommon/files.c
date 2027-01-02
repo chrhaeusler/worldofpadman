@@ -1680,7 +1680,7 @@ a null buffer will just return the file length without loading
 If searchPath is non-NULL search only in that specific search path
 ============
 */
-#if defined(__WIIU__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS4__) || defined(__vita__)
 #define WIIU_NEG_SLOTS 2048
 static char s_wiiuNegPaths[WIIU_NEG_SLOTS][MAX_QPATH];
 static unsigned int WiiU_NegHash(const char *qpath) {
@@ -1784,7 +1784,7 @@ long FS_ReadFileDir(const char *qpath, void *searchPath, qboolean unpure, void *
 	search = searchPath;
 
 	if (search == NULL) {
-#if defined(__WIIU__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS4__) || defined(__vita__)
 		if (!isConfig && WiiU_NegCheck(qpath)) {
 			if (buffer) *buffer = NULL;
 			return -1;
@@ -1792,7 +1792,7 @@ long FS_ReadFileDir(const char *qpath, void *searchPath, qboolean unpure, void *
 #endif
 		// look for it in the filesystem or pack files
 		len = FS_FOpenFileRead(qpath, &h, qfalse);
-#if defined(__WIIU__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS4__) || defined(__vita__)
 		if (h == 0 && !isConfig) WiiU_NegAdd(qpath);
 #endif
 	} else {

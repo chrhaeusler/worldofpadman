@@ -717,7 +717,7 @@ const gitem_t *BG_FindItem(const char *pickupName) {
 }
 
 qboolean BG_IsKillerDuck(const playerState_t *ps) {
-	return ps->eFlags & EF_KILLERDUCK;
+	return (ps->eFlags & EF_KILLERDUCK) != 0;
 }
 
 /*

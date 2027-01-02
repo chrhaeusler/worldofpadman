@@ -1,3 +1,4 @@
+#ifndef __vita__
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
@@ -1699,4 +1700,6 @@ int VM_CallCompiled(vm_t *vm, int *args) {
 
 	return opStack[opStackOfs];
 }
+#endif
+
 #endif

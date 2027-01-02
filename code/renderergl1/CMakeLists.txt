@@ -22,6 +22,7 @@ set(SRCS
 	tr_sky.c
 	tr_surface.c
 	tr_world.c
+	tr_worldvbo.c
 	../renderercommon/tr_font.c
 	../renderercommon/tr_image_bmp.c
 	../renderercommon/tr_image_jpg.c
@@ -44,7 +45,7 @@ if (USE_RENDERER_DLOPEN)
 	)
 endif()
 
-if (WIIU)
+if (WIIU OR VITA)
 	list(REMOVE_ITEM SRCS ../sdl/sdl_gamma.c ../sdl/sdl_glimp.c)
 endif()
 project(renderer_opengl1)
@@ -53,7 +54,7 @@ if (NOT USE_RENDERER_DLOPEN)
 	set(STATIC TRUE)
 endif()
 wop_add_library(TARGET ${PROJECT_NAME} SRCS ${SRCS} STATIC ${STATIC})
-if (WIIU)
+if (WIIU OR VITA)
 	set(LIBS jpeg z)
 else()
 	set(LIBS jpeg zlib SDL2::SDL2)

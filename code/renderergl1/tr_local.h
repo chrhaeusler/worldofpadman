@@ -1206,7 +1206,21 @@ typedef struct shaderCommands_s {
 	shaderStage_t **xstages;
 } shaderCommands_t;
 
+#ifdef __vita__
+#include <vitasdk.h>
+#define VITA_SMP_FRAMES 2
+extern int g_vitaActiveBackEnd;
+extern int g_vitaRendBackEnd;
+extern SceUID g_vitaRendThreadId;
+extern SceUID g_vitaRendMutexIn;
+extern SceUID g_vitaRendMutexOut;
+extern shaderCommands_t tessArray[VITA_SMP_FRAMES];
+#define tess (tessArray[sceKernelGetThreadId() == g_vitaRendThreadId ? g_vitaRendBackEnd : g_vitaActiveBackEnd])
+void Vita_SyncRenderThread(void);
+int Vita_RenderThread(unsigned int argc, void *argv);
+#else
 extern shaderCommands_t tess;
+#endif
 
 void RB_BeginSurface(shader_t *shader, int fogNum);
 void RB_EndSurface(void);
@@ -1239,6 +1253,11 @@ WORLD MAP
 
 void R_AddBrushModelSurfaces(trRefEntity_t *e);
 void R_AddWorldSurfaces(void);
+extern cvar_t *r_worldVBO;
+void R_BuildWorldVBO(world_t *world);
+void R_WorldVBO_Clear(void);
+qboolean R_WorldVBO_Surface(surfaceType_t *surface, shader_t *shader, int fogNum, int dlighted);
+void R_WorldVBO_Flush(shader_t *shader);
 qboolean R_inPVS(const vec3_t p1, const vec3_t p2);
 
 /*

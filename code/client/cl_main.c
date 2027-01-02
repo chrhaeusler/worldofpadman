@@ -31,11 +31,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../sys/sys_loadlib.h"
 
 #ifdef USE_LOCAL_HEADERS
-#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__)
+#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__) && !defined(__vita__)
 #include "SDL.h"
 #endif
 #else
-#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__)
+#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__) && !defined(__vita__)
 #include <SDL.h>
 #endif
 #endif
@@ -165,7 +165,7 @@ static pingLookup_t cl_pingLookups[MAX_PINGREQUESTS];
 static int cl_pingLookupHead;
 static int cl_pingLookupCount;
 static qboolean cl_pingLookupRunning;
-#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__)
+#if !defined(__WIIU__) && !defined(__PS5__) && !defined(__PS4__) && !defined(__vita__)
 static SDL_atomic_t cl_pingLookupDone;
 #endif
 
@@ -3469,7 +3469,7 @@ void CL_Init(void) {
 
 	cl_showMouseRate = Cvar_Get("cl_showmouserate", "0", 0);
 
-#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	cl_allowDownload = Cvar_Get("cl_allowDownload", "1", CVAR_ARCHIVE);
 #else
 	cl_allowDownload = Cvar_Get("cl_allowDownload", "0", CVAR_ARCHIVE);
@@ -3562,14 +3562,14 @@ void CL_Init(void) {
 #ifdef USE_VOIP
 	cl_voipSend = Cvar_Get("cl_voipSend", "0", 0);
 	cl_voipSendTarget = Cvar_Get("cl_voipSendTarget", "spatial", 0);
-#if defined(__PS5__) || defined(__PS4__)
+#if defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	cl_voipGainDuringCapture = Cvar_Get("cl_voipGainDuringCapture", "0.18", CVAR_ARCHIVE);
 #else
 	cl_voipGainDuringCapture = Cvar_Get("cl_voipGainDuringCapture", "0.2", CVAR_ARCHIVE);
 #endif
 	cl_voipCaptureMult = Cvar_Get("cl_voipCaptureMult", "2.0", CVAR_ARCHIVE);
 	cl_voipUseVAD = Cvar_Get("cl_voipUseVAD", "0", CVAR_ARCHIVE);
-#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	cl_voipVADThreshold = Cvar_Get("cl_voipVADThreshold", "0.18", CVAR_ARCHIVE);
 #else
 	cl_voipVADThreshold = Cvar_Get("cl_voipVADThreshold", "0.25", CVAR_ARCHIVE);
@@ -4293,7 +4293,7 @@ static void CL_SendPing(netadr_t to) {
 	NET_OutOfBandPrint(NS_CLIENT, to, "getinfo xxx");
 }
 
-#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 static void CL_CheckPingLookups(void) {
 	while (cl_pingLookupCount > 0) {
 		pingLookup_t *lookup = &cl_pingLookups[cl_pingLookupHead];
@@ -4409,7 +4409,7 @@ static void CL_Ping_f(void) {
 	lookup->family = family;
 	lookup->discard = qfalse;
 	cl_pingLookupCount++;
-#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__)
+#if defined(__WIIU__) || defined(__PS5__) || defined(__PS4__) || defined(__vita__)
 	CL_CheckPingLookups();
 #endif
 }
